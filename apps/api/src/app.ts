@@ -1,6 +1,7 @@
 
 import express from 'express';
-import { errorHandler, notFound } from './lib/errors.js';
+import { errorHandler, notFound } from './middleware/errors.js';
+import { requireAuth } from './middleware/requireAuth.js';
 
 const app = express();
 
@@ -8,6 +9,14 @@ app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
+});
+
+
+app.get('/api/protected', requireAuth, (_req, res) => {
+  res.json({
+    message: 'Authenticated successfully',
+    userId: res.locals.userId,
+  });
 });
 
 app.use(notFound);
