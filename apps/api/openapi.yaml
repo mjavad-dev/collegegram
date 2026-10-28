@@ -1,0 +1,698 @@
+openapi: 3.0.3
+
+info:
+  title: Collegegram Authentication API
+  version: 1.0.0
+  description: |
+    API contract for Collegegram authentication.
+
+    This API supports:
+    - User registration
+    - Email verification
+    - Login and logout
+    - Current authenticated user
+    - OTP-based authentication
+    - Password reset
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: Registration, email verification, login and logout
+  - name: OTP
+    description: One-time password operations
+  - name: Password
+    description: Password recovery and reset
+
+paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+            example:
+              email: user@example.com
+              username: sahar123
+              password: StrongPass123!
+              acceptTerms: true
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          description: Email or username is already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                emailTaken:
+                  summary: Email already exists
+                  value:
+                    error:
+                      code: EMAIL_TAKEN
+                      message: Email is already taken
+                usernameTaken:
+                  summary: Username already exists
+                  value:
+                    error:
+                      code: USERNAME_TAKEN
+                      message: Username is already taken
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/verify-email:
+    post:
+      tags:
+        - Authentication
+      summary: Verify email using a verification code
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+            example:
+              email: user@example.com
+              code: "123456"
+      responses:
+        "200":
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid, expired or malformed verification request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidCode:
+                  value:
+                    error:
+                      code: OTP_INVALID
+                      message: Verification code is invalid
+                expiredCode:
+                  value:
+                    error:
+                      code: OTP_EXPIRED
+                      message: Verification code has expired
+                validation:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation failed
+                      fields:
+                        email: Invalid email address
+        "429":
+          description: Too many verification attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: OTP_TOO_MANY_ATTEMPTS
+                  message: Too many verification attempts
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/resend-verification:
+    post:
+      tags:
+        - Authentication
+      summary: Resend the email verification code
+      operationId: resendVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+            example:
+              email: user@example.com
+      responses:
+        "200":
+          description: Verification resend request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - resendAfterSeconds
+                properties:
+                  resendAfterSeconds:
+                    type: integer
+                    minimum: 0
+                    description: Seconds to wait before another resend request
+                    example: 60
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          description: The resend cooldown has not elapsed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: OTP_RESEND_TOO_SOON
+                  message: Please wait before requesting another code
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Log in with email or username
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            examples:
+              emailLogin:
+                summary: Login using email
+                value:
+                  identifier: user@example.com
+                  password: StrongPass123!
+                  rememberMe: true
+              usernameLogin:
+                summary: Login using username
+                value:
+                  identifier: sahar123
+                  password: StrongPass123!
+                  rememberMe: false
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          description: Invalid email, username or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Invalid credentials
+        "403":
+          description: Email has not been verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: EMAIL_NOT_VERIFIED
+                  message: Email has not been verified
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get the current authenticated user
+      operationId: getCurrentUser
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current user retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Log out the current user
+      description: |
+        Invalidates all active authentication tokens belonging to the user.
+        The implementation must support server-side token revocation.
+      operationId: logout
+      security:
+        - BearerAuth: []
+      responses:
+        "204":
+          description: Logged out successfully; no response body
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/otp/request:
+    post:
+      tags:
+        - OTP
+      summary: Request an OTP for authentication
+      operationId: requestOtp
+      description: |
+        A successful request always returns HTTP 200, regardless of whether
+        the email belongs to an existing account. This helps prevent account
+        enumeration. Invalid input and rate limiting may still return errors.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+            example:
+              email: user@example.com
+      responses:
+        "200":
+          description: OTP request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequestResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/otp/verify:
+    post:
+      tags:
+        - OTP
+      summary: Verify an OTP and authenticate the user
+      operationId: verifyOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+            example:
+              email: user@example.com
+              code: "123456"
+      responses:
+        "200":
+          description: OTP verified and authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid, expired or malformed OTP request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidCode:
+                  value:
+                    error:
+                      code: OTP_INVALID
+                      message: OTP is invalid
+                expiredCode:
+                  value:
+                    error:
+                      code: OTP_EXPIRED
+                      message: OTP has expired
+                validation:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation failed
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/password/forgot:
+    post:
+      tags:
+        - Password
+      summary: Request a password reset code
+      operationId: forgotPassword
+      description: |
+        Always returns HTTP 200 for valid requests, whether or not the email
+        belongs to an existing account. This prevents account enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailRequest"
+            example:
+              email: user@example.com
+      responses:
+        "200":
+          description: Password recovery request accepted
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/auth/password/reset:
+    post:
+      tags:
+        - Password
+      summary: Reset the password using a verification code
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+            example:
+              email: user@example.com
+              code: "123456"
+              newPassword: NewStrongPass123!
+      responses:
+        "200":
+          description: Password reset successfully
+        "400":
+          description: Invalid request, OTP error or weak password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidCode:
+                  value:
+                    error:
+                      code: OTP_INVALID
+                      message: OTP is invalid
+                expiredCode:
+                  value:
+                    error:
+                      code: OTP_EXPIRED
+                      message: OTP has expired
+                weakPassword:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Validation failed
+                      fields:
+                        newPassword: Password does not meet the requirements
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Enter the access token returned by the login or OTP verification
+        endpoint. Do not include the word "Bearer" in the token field.
+
+  schemas:
+    User:
+      type: object
+      description: |
+        Suggested user response model. Align these properties with the
+        actual database schema and public user serializer.
+      required:
+        - id
+        - email
+        - username
+        - status
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        username:
+          type: string
+          example: sahar123
+        status:
+          type: string
+          enum:
+            - PENDING
+            - ACTIVE
+          description: PENDING until email verification is complete
+          example: ACTIVE
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-10-28T10:00:00Z"
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - username
+        - password
+        - acceptTerms
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          example: sahar123
+        password:
+          type: string
+          format: password
+          minLength: 8
+          writeOnly: true
+          example: StrongPass123!
+        acceptTerms:
+          type: boolean
+          enum:
+            - true
+          description: Must be true to accept the terms
+
+    VerifyEmailRequest:
+      type: object
+      required:
+        - email
+        - code
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          description: Email verification code
+          example: "123456"
+
+    EmailRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+
+    LoginRequest:
+      type: object
+      required:
+        - identifier
+        - password
+      properties:
+        identifier:
+          type: string
+          description: Email address or username
+          example: sahar123
+        password:
+          type: string
+          format: password
+          writeOnly: true
+        rememberMe:
+          type: boolean
+          default: false
+          description: Optional preference for the login session duration
+
+    AuthResponse:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+          description: Authentication access token
+        user:
+          $ref: "#/components/schemas/User"
+
+    OtpRequestResponse:
+      type: object
+      required:
+        - expiresInSeconds
+        - resendAfterSeconds
+      properties:
+        expiresInSeconds:
+          type: integer
+          minimum: 1
+          description: Time until the OTP expires
+          example: 300
+        resendAfterSeconds:
+          type: integer
+          minimum: 0
+          description: Time to wait before requesting another OTP
+          example: 60
+
+    VerifyOtpRequest:
+      type: object
+      required:
+        - email
+        - code
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          description: One-time password
+          example: "123456"
+
+    ResetPasswordRequest:
+      type: object
+      required:
+        - email
+        - code
+        - newPassword
+      properties:
+        email:
+          type: string
+          format: email
+        code:
+          type: string
+          description: Password reset verification code
+          example: "123456"
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          writeOnly: true
+          description: Must satisfy the backend password policy
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code
+            message:
+              type: string
+              description: Human-readable error message
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+              description: Optional field-specific validation errors
+
+  responses:
+    ValidationError:
+      description: Invalid request body or field values
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Validation failed
+              fields:
+                email: Invalid email address
+
+    Unauthenticated:
+      description: Missing, invalid, expired or revoked access token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: UNAUTHENTICATED
+              message: Authentication required
+
+    TooManyRequests:
+      description: Request rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: TOO_MANY_REQUESTS
+              message: Too many requests. Please try again later.
+
+    InternalError:
+      description: Unexpected server error; details are recorded in server logs
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: An unexpected error occurred
