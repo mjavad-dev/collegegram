@@ -11,7 +11,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   status: userStatus('status').notNull().default('PENDING'),
   tokenVersion: integer('token_version').notNull().default(0),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const oneTimeCodes = pgTable(
@@ -23,10 +23,10 @@ export const oneTimeCodes = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     purpose: codePurpose('purpose').notNull(),
     codeHash: text('code_hash').notNull(),
-    expiresAt: timestamp('expires_at').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     attempts: integer('attempts').notNull().default(0),
-    consumedAt: timestamp('consumed_at'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('one_time_codes_user_purpose_idx').on(t.userId, t.purpose)],
 );
