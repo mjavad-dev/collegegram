@@ -15,7 +15,7 @@ interface SendEmailInput {
 }
 export const sendEmail = async (input: SendEmailInput): Promise<void> => {
   await transporter.sendMail({
-    from: "Collegegram <no-reply@collegegram.local>",
+    from: env.smtpFrom,
     to: input.to,
     subject: input.subject,
     text: input.text,

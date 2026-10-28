@@ -2,6 +2,7 @@ const jwtSecret = process.env.JWT_SECRET;
 const smtpHost = process.env.SMTP_HOST;
 const smtpPort = Number(process.env.SMTP_PORT);
 const smtpSecure = process.env.SMTP_SECURE === "true";
+const smtpFrom = process.env.SMTP_FROM;
 
 if (!jwtSecret) {
   throw new Error('JWT_SECRET is not defined');
@@ -12,4 +13,5 @@ export const env = {
   smtpHost,
   smtpPort,
   smtpSecure,
+  smtpFrom,
 };
