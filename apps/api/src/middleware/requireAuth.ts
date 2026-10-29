@@ -1,8 +1,10 @@
+
 import type { Request, Response, NextFunction } from 'express';
 import { verifyToken } from '../services/tokenService.js';
+import { findById } from '../repositories/userRepository.js';
 import { AppError } from './errors.js';
 
-export function requireAuth(
+export async function requireAuth(
   req: Request,
   res: Response,
   next: NextFunction
@@ -16,10 +18,14 @@ export function requireAuth(
   const token = authHeader.slice(7);
 
   try {
-    const userId = verifyToken(token);
+    const payload = verifyToken(token);
+    const user = await findById(Number(payload.userId));
 
-    // فعلاً شناسه کاربر را در ادامه درخواست استفاده می‌کنیم.
-    res.locals.userId = userId;
+    if (!user || user.tokenVersion !== payload.tokenVersion) {
+      return next(new AppError('Invalid or expired token', 401));
+    }
+
+    res.locals.userId = payload.userId;
 
     return next();
   } catch {
