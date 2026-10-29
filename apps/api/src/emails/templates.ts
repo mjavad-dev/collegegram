@@ -1,0 +1,28 @@
+interface EmailTemplate {
+  subject: string;
+  text: string;
+  html: string;
+}
+export const passwordResetTemplate = (otpCode: string): EmailTemplate => {
+  return {
+    subject: "بازیابی رمز عبور کالج‌گرام",
+    text: `سلام،
+
+برای بازیابی رمز عبور حساب شما درخواستی ثبت شده است.
+
+کد تأیید شما: ${otpCode}
+
+اگر شما این درخواست را ثبت نکرده‌اید، می‌توانید این ایمیل را نادیده بگیرید.`,
+    html: `
+<div dir="rtl" style="font-family: Tahoma, Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #222; line-height: 1.8;">
+  <p>سلام،</p>
+  <p>برای بازیابی رمز عبور حساب شما درخواستی ثبت شده است. برای ادامه، کد تأیید زیر را وارد کنید:</p>
+
+  <p style="text-align: center; margin: 24px 0;">
+    <strong style="display: inline-block; font-size: 28px; letter-spacing: 6px; padding: 12px 24px; background: #f3f4f6; border-radius: 8px; direction: ltr;">${otpCode}</strong>
+  </p>
+
+  <p style="color: #666; font-size: 13px;">اگر شما این درخواست را ثبت نکرده‌اید، می‌توانید این ایمیل را نادیده بگیرید؛ رمز عبور شما تغییری نخواهد کرد.</p>
+</div>`,
+  };
+};
