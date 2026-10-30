@@ -10,7 +10,7 @@ export const usernameSchema = z
   .string({ message: 'نام کاربری را وارد کنید.' })
   .trim()
   .toLowerCase()
-  .regex(/^[a-z0-9_]{3,20}$/, { message: 'نام کاربری ۳ تا ۲۰ حرف انگلیسی، عدد یا _ باشد.' });
+  .regex(/^[a-z0-9_]{3,30}$/, { message: 'نام کاربری ۳ تا ۳۰ حرف انگلیسی، عدد یا _ باشد.' });
 
 export const passwordSchema = z
   .string({ message: 'گذرواژه را وارد کنید.' })
