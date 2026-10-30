@@ -29,8 +29,8 @@ export async function issue(userId: number, purpose: CodePurpose): Promise<Issue
   const sinceLast = last ? now.getTime() - last.createdAt.getTime() : Infinity;
   if (sinceLast < RESEND_AFTER_SECONDS * 1000) {
     const wait = Math.ceil((RESEND_AFTER_SECONDS * 1000 - sinceLast) / 1000);
-    throw new AppError(`لطفاً ${wait} ثانیه دیگر دوباره تلاش کنید.`, 429);
-  }
+    throw new AppError(429, 'OTP_RESEND_TOO_SOON', `لطفاً ${wait} ثانیه دیگر دوباره تلاش کنید.`);
+}
 
   await codeRepository.invalidateActive(userId, purpose, now);
 
@@ -44,21 +44,20 @@ export async function issue(userId: number, purpose: CodePurpose): Promise<Issue
 export async function verify(userId: number, purpose: CodePurpose, code: string): Promise<true> {
   const row = await codeRepository.findLatestActive(userId, purpose);
 
-  if (!row) throw new AppError('کد اشتباه است.', 400);
-  if (row.expiresAt <= new Date()) throw new AppError('کد منقضی شده؛ کد جدید بگیرید.', 400);
+  if (!row) throw new AppError(400, 'OTP_INVALID', 'کد اشتباه است.');
+  if (row.expiresAt <= new Date()) throw new AppError(400, 'OTP_EXPIRED', 'کد منقضی شده؛ کد جدید بگیرید.');
   if (row.attempts >= MAX_ATTEMPTS) {
-    throw new AppError('تلاش‌های زیادی انجام شد؛ کد جدید بگیرید.', 429);
+    throw new AppError(429, 'OTP_TOO_MANY_ATTEMPTS', 'تلاش‌های زیادی انجام شد؛ کد جدید بگیرید.');
   }
 
   const expected = Buffer.from(row.codeHash, 'hex');
   const actual = Buffer.from(hashCode(userId, purpose, String(code)), 'hex');
   if (!crypto.timingSafeEqual(expected, actual)) {
     await codeRepository.incrementAttempts(row.id);
-    throw new AppError('کد اشتباه است.', 400);
+    throw new AppError(400, 'OTP_INVALID', 'کد اشتباه است.');
   }
 
   const consumed = await codeRepository.consume(row.id);
-  if (!consumed) throw new AppError('کد اشتباه است.', 400);
-
+  if (!consumed) throw new AppError(400, 'OTP_INVALID', 'کد اشتباه است.');
   return true;
 }

@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import { createToken } from '../../services/tokenService.js';
 import jwt from 'jsonwebtoken';
@@ -27,7 +26,8 @@ describe('GET /api/protected', () => {
     const response = await request(app).get('/api/protected');
 
     expect(response.status).toBe(401);
-    expect(response.body.message).toBe('Authentication required');
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    expect(response.body.error.message).toBe('ابتدا وارد شوید.');
   });
 
   it('should return 401 when token is invalid', async () => {
@@ -36,7 +36,8 @@ describe('GET /api/protected', () => {
       .set('Authorization', 'Bearer invalid-token');
 
     expect(response.status).toBe(401);
-    expect(response.body.message).toBe('Invalid or expired token');
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    expect(response.body.error.message).toBe('نشست شما معتبر نیست؛ دوباره وارد شوید.');
   });
 
   it('should return 200 when token is valid', async () => {
@@ -71,6 +72,27 @@ describe('GET /api/protected', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(response.status).toBe(401);
-    expect(response.body.message).toBe('Invalid or expired token');
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    expect(response.body.error.message).toBe('نشست شما معتبر نیست؛ دوباره وارد شوید.');
+  });
+
+  it('should return 401 when the user is not ACTIVE', async () => {
+    vi.mocked(findById).mockResolvedValue({
+      id: 123,
+      email: 'test@example.com',
+      username: 'testuser',
+      passwordHash: 'hashed-password',
+      status: 'PENDING',
+      tokenVersion: 0,
+    } as NonNullable<Awaited<ReturnType<typeof findById>>>);
+
+    const token = createToken('123', 0);
+
+    const response = await request(app)
+      .get('/api/protected')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
   });
 });

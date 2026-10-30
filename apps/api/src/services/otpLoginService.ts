@@ -19,15 +19,14 @@ export async function requestCode(email: string): Promise<void> {
     const { code } = await otpService.issue(user.id, 'LOGIN_OTP');
     await sendEmail({ to: user.email, ...loginOtpTemplate(code, CODE_TTL_SECONDS / 60) });
   } catch (err) {
-    if (err instanceof AppError && err.statusCode === 429) return;
+    if (err instanceof AppError && err.status === 429) return;
     throw err;
   }
 }
 
 export async function verifyCode(email: string, code: string): Promise<AuthResult> {
-  const user = await userRepository.findByEmail(email);
-  if (!user || user.status !== 'ACTIVE') throw new AppError('کد اشتباه است.', 400);
-
+  const user = await userRepository.findByEmail(email); 
+  if (!user || user.status !== 'ACTIVE') throw new AppError(400, 'OTP_INVALID', 'کد اشتباه است.');
   await otpService.verify(user.id, 'LOGIN_OTP', code);
 
   const token = createToken(String(user.id), user.tokenVersion);
