@@ -4,11 +4,14 @@ import { errorHandler, notFound } from './middleware/errors.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import authRoutes from './routes/authRoutes.js';
 import otpRoutes from './routes/otpRoutes.js';
+import registerRoutes from './routes/registerRoutes.js';
+
 const app = express();
 
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", otpRoutes);
+app.use("/api/auth", registerRoutes);
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
