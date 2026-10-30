@@ -206,3 +206,167 @@ describe('POST /api/auth/register', () => {
     expect(await findRows(body.email)).toHaveLength(1);
   });
 });
+
+const verifyEmail = (email: string, code: string) =>
+  request(app).post('/api/auth/verify-email').send({ email, code });
+
+const resend = (email: string) => request(app).post('/api/auth/resend-verification').send({ email });
+
+const login = (identifier: string, password: string) =>
+  request(app).post('/api/auth/login').send({ identifier, password });
+
+async function registerPending() {
+  const body = validBody();
+  await register(body);
+  return { ...body, code: lastSentCode() };
+}
+
+describe('POST /api/auth/verify-email', () => {
+  it('activates the user and returns it with status ACTIVE', async () => {
+    const u = await registerPending();
+
+    const res = await verifyEmail(u.email, u.code);
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toEqual({
+      id: expect.any(Number),
+      email: u.email,
+      username: u.username,
+      status: 'ACTIVE',
+    });
+    const [row] = await findRows(u.email);
+    expect(row?.status).toBe('ACTIVE');
+  });
+
+  it('rejects a wrong code and keeps the user PENDING', async () => {
+    const u = await registerPending();
+    const wrong = u.code === '000000' ? '111111' : '000000';
+
+    const res = await verifyEmail(u.email, wrong);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('OTP_INVALID');
+    const [row] = await findRows(u.email);
+    expect(row?.status).toBe('PENDING');
+  });
+
+  it('rejects an expired code', async () => {
+    const u = await registerPending();
+
+    moveTimeForward(10 * 60 * 1000 + 1000);
+    const res = await verifyEmail(u.email, u.code);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('OTP_EXPIRED');
+  });
+
+  it('does not accept the same code twice', async () => {
+    const u = await registerPending();
+
+    await verifyEmail(u.email, u.code);
+    const res = await verifyEmail(u.email, u.code);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('OTP_INVALID');
+  });
+
+  it('returns 400 OTP_INVALID for an unknown email', async () => {
+    const res = await verifyEmail('register-test-nobody@example.com', '123456');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('OTP_INVALID');
+  });
+
+  it('returns 400 OTP_INVALID for a user who is already ACTIVE', async () => {
+    const active = await createUserRow('ACTIVE');
+
+    const res = await verifyEmail(active.email, '123456');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('OTP_INVALID');
+  });
+
+  it('blocks the code after 5 wrong attempts', async () => {
+    const u = await registerPending();
+    const wrong = u.code === '000000' ? '111111' : '000000';
+
+    for (let i = 0; i < 5; i++) {
+      await verifyEmail(u.email, wrong);
+    }
+    const res = await verifyEmail(u.email, u.code);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('OTP_TOO_MANY_ATTEMPTS');
+  });
+
+  it('returns 400 VALIDATION_ERROR when the code is not 6 digits', async () => {
+    const u = await registerPending();
+
+    const res = await verifyEmail(u.email, '12ab');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.fields.code).toBeDefined();
+  });
+
+  it('lets the user log in only after the email is verified', async () => {
+    const u = await registerPending();
+
+    const before = await login(u.email, 'secret123');
+    expect(before.status).toBe(403);
+    expect(before.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+    await verifyEmail(u.email, u.code);
+    const after = await login(u.email, 'secret123');
+
+    expect(after.status).toBe(200);
+    expect(typeof after.body.token).toBe('string');
+  });
+});
+
+describe('POST /api/auth/resend-verification', () => {
+  it('returns 429 OTP_RESEND_TOO_SOON within 60 seconds', async () => {
+    const u = await registerPending();
+
+    const res = await resend(u.email);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('OTP_RESEND_TOO_SOON');
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a new code after 60 seconds and the new code works', async () => {
+    const u = await registerPending();
+
+    moveTimeForward(61 * 1000);
+    const res = await resend(u.email);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ resendAfterSeconds: 60 });
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect((await verifyEmail(u.email, lastSentCode())).status).toBe(200);
+  });
+
+  it('returns 200 without sending anything for an unknown email', async () => {
+    const res = await resend('register-test-nobody@example.com');
+
+    expect(res.status).toBe(200);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('returns 200 without sending anything for a user who is already ACTIVE', async () => {
+    const active = await createUserRow('ACTIVE');
+
+    const res = await resend(active.email);
+
+    expect(res.status).toBe(200);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 for an invalid email', async () => {
+    const res = await resend('not-an-email');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});
