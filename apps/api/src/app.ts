@@ -1,4 +1,6 @@
 
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './config/swagger.js';
 import express from 'express';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { requireAuth } from './middleware/requireAuth.js';
@@ -9,13 +11,15 @@ import registerRoutes from './routes/registerRoutes.js';
 const app = express();
 
 app.use(express.json());
-app.use("/api/auth", authRoutes);
-app.use("/api/auth", otpRoutes);
-app.use("/api/auth", registerRoutes);
+
+app.use('/api/auth', authRoutes);
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api/auth', otpRoutes);
+app.use('/api/auth', registerRoutes);
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
-
 
 app.get('/api/protected', requireAuth, (_req, res) => {
   res.json({

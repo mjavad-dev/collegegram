@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../repositories/userRepository.js";
 import { createToken } from "../services/tokenService.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { loginLimiter } from "../middleware/loginLimiter.js";
 import { sendEmail } from "../services/emailService.js";
 import { passwordResetTemplate } from "../emails/templates.js";
 import * as otpService from "../services/otpService.js";
@@ -17,7 +19,7 @@ import { db } from "../db/index.js";
 
 const router = Router();
 
-////////////////////forget password//////////////
+// Forgot password
 router.post("/password/forgot", async (req, res, next) => {
   try {
     const { email } = req.body;
@@ -39,7 +41,6 @@ router.post("/password/forgot", async (req, res, next) => {
 
     if (user && user.status === "ACTIVE") {
       const { code } = await otpService.issue(user.id, "PASSWORD_RESET");
-
       const template = passwordResetTemplate(code);
 
       await sendEmail({
@@ -55,7 +56,8 @@ router.post("/password/forgot", async (req, res, next) => {
     next(error);
   }
 });
-//////////////////////new password/////////////////////////
+
+// Reset password
 router.post("/password/reset", async (req, res, next) => {
   try {
     const { email, code, newPassword } = req.body;
@@ -75,7 +77,7 @@ router.post("/password/reset", async (req, res, next) => {
         },
       });
     }
-    ///قوانین رمز عبور
+
     if (
       newPassword.length < 8 ||
       newPassword.length > 32 ||
@@ -91,9 +93,10 @@ router.post("/password/reset", async (req, res, next) => {
         },
       });
     }
-    ///find user
+
     const normalizedEmail = email.trim().toLowerCase();
     const user = await findByEmail(normalizedEmail);
+
     if (!user || user.status !== "ACTIVE") {
       return res.status(400).json({
         error: {
@@ -106,8 +109,7 @@ router.post("/password/reset", async (req, res, next) => {
     await otpService.verify(user.id, "PASSWORD_RESET", code);
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    
-    ///transaction
+
     await db.transaction(async (tx) => {
       await updateUser(user.id, { passwordHash }, tx);
       await bumpTokenVersion(user.id, tx);
@@ -116,14 +118,47 @@ router.post("/password/reset", async (req, res, next) => {
     return res.status(200).json({
       message: "Password reset successfully",
     });
-
   } catch (error) {
     next(error);
   }
 });
-///////////////////////////////////////////////////////////
 
-router.post("/login", async (req, res, next) => {
+/**
+ * @openapi
+ * /auth/login:
+ *   post:
+ *     summary: Login with email or username and password
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - identifier
+ *               - password
+ *             properties:
+ *               identifier:
+ *                 type: string
+ *                 example: user@example.com
+ *               password:
+ *                 type: string
+ *                 example: MyPassword123
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Invalid credentials
+ *       403:
+ *         description: Email not verified
+ *       429:
+ *         description: Too many login attempts
+ */
+router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const { identifier, password } = req.body;
 
@@ -156,7 +191,10 @@ router.post("/login", async (req, res, next) => {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.passwordHash,
+    );
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -187,6 +225,23 @@ router.post("/login", async (req, res, next) => {
   }
 });
 
+/**
+ * @openapi
+ * /auth/me:
+ *   get:
+ *     summary: Get current authenticated user
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Current user information
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: User not found
+ */
 router.get("/me", requireAuth, async (_req, res, next) => {
   try {
     const userId = Number(res.locals.userId);
@@ -209,15 +264,28 @@ router.get("/me", requireAuth, async (_req, res, next) => {
   }
 });
 
+/**
+ * @openapi
+ * /auth/logout:
+ *   post:
+ *     summary: Logout current authenticated user
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       204:
+ *         description: Successfully logged out
+ *       401:
+ *         description: Unauthorized
+ */
 router.post("/logout", requireAuth, async (_req, res, next) => {
   try {
     const userId = Number(res.locals.userId);
 
     await bumpTokenVersion(userId);
 
-    return res.status(200).json({
-      message: "Logged out successfully",
-    });
+    return res.status(204).send();
   } catch (error) {
     next(error);
   }
