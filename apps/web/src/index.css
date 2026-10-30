@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
+
+  --color-page: #f4ebe4;
+  --color-surface: #ffffff;
+  --color-surface-low: #faf5f0;
+  --color-surface-container: #f1e7df;
+  --color-outline: #dcd0c7;
+  --color-outline-variant: #ebe2da;
+  --color-ink: #1f1a17;
+  --color-muted: #70655e;
+  --color-primary: #b94418;
+  --color-on-primary: #ffffff;
+  --color-error: #b3261e;
+  --color-show: #100e0d;
+  --color-show-text: #f7f3f0;
+  --color-show-accent: #e26330;
+  --color-active: #f9dccf;
+  --color-on-active: #421404;
+
+  --text-showcase: 26px;
+  --text-showcase--line-height: 40px;
+  --text-brand: 21px;
+  --text-brand--line-height: 28px;
+  --text-title: 25px;
+  --text-title--line-height: 34px;
+  --text-sub: 13.5px;
+  --text-sub--line-height: 20px;
+  --text-label: 12.5px;
+  --text-label--line-height: 18px;
+  --text-input: 14px;
+  --text-input--line-height: 20px;
+  --text-button: 14.5px;
+  --text-button--line-height: 20px;
+
+  --radius-field: 12px;
+  --radius-showcase: 20px;
+  --radius-shell: 28px;
+}
+
+body {
+  @apply bg-page font-sans text-ink antialiased;
+}
