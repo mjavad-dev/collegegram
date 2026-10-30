@@ -8,7 +8,7 @@ const router = Router();
 
 router.post('/register', validateBody(registerSchema), async (req: Request, res: Response) => {
   const user = await registerService.register(req.body as RegisterInput);
-  return res.status(201).json({ data: { user } });
+  return res.status(201).json({ user });
 });
 
 export default router;
