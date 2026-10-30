@@ -10,7 +10,7 @@ const TTL: Record<CodePurpose, number> = {
   PASSWORD_RESET: 10 * MINUTE,
 };
 
-const RESEND_AFTER_SECONDS = 60;
+export const RESEND_AFTER_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 
 function hashCode(userId: number, purpose: CodePurpose, code: string): string {
