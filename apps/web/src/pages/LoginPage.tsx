@@ -1,11 +1,47 @@
-import { Eye, Lock, User } from 'lucide-react';
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import FormTitle from '../components/ui/FormTitle';
 import TextField from '../components/ui/TextField';
+import { api, ApiError } from '../lib/apiClient';
+import { messageFor } from '../lib/errorMessages';
+import { useAuth, type User as AuthUser } from '../context/auth';
+
+const schema = z.object({
+  identifier: z.string().trim().min(1, { message: 'نام کاربری یا ایمیل را وارد کنید.' }),
+  password: z.string().min(1, { message: 'گذرواژه را وارد کنید.' }),
+});
+
+type LoginValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const auth = useAuth();
+  const [serverError, setServerError] = useState<ApiError | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({ resolver: zodResolver(schema) });
+
+  async function onSubmit(values: LoginValues) {
+    setServerError(null);
+    try {
+      const data = await api<{ token: string; user: AuthUser }>('/auth/login', { method: 'POST', body: values });
+      auth.login(data.token, data.user);
+      navigate('/home', { replace: true });
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', ''));
+    }
+  }
+
   return (
     <AuthLayout
       footer={
@@ -17,33 +53,62 @@ export default function LoginPage() {
         </>
       }
     >
-      <form className="flex flex-col" noValidate onSubmit={(e) => e.preventDefault()}>
+      <form className="flex flex-col" noValidate onSubmit={handleSubmit(onSubmit)}>
         <FormTitle title="خوش آمدید!" subtitle="برای ادامه وارد حساب خود شوید." className="pb-[26px]" />
+
+        {serverError && (
+          <div role="alert" className="mb-[16px] rounded-field bg-active px-[14px] py-[10px] text-sub text-on-active">
+            {messageFor(serverError)}
+            {serverError.code === 'EMAIL_NOT_VERIFIED' && (
+              <>
+                {' '}
+                <Link to="/verify-email" className="font-bold underline">
+                  تأیید ایمیل
+                </Link>
+              </>
+            )}
+          </div>
+        )}
 
         <TextField
           label="نام کاربری یا ایمیل"
           icon={User}
           placeholder="مثلاً maryam.rz"
           autoComplete="username"
+          error={errors.identifier?.message}
           className="pb-[32px]"
+          {...register('identifier')}
         />
 
         <TextField
           label="گذرواژه"
           icon={Lock}
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           placeholder="گذرواژه خود را وارد کنید"
           autoComplete="current-password"
+          error={errors.password?.message}
           className="pb-[40px]"
           labelEnd={
             <Link to="/forgot-password" className="text-[12px] leading-[18px] font-semibold text-primary">
               گذرواژه را فراموش کرده‌اید؟
             </Link>
           }
-          end={<Eye size={18} strokeWidth={1.75} className="shrink-0 text-muted" />}
+          end={
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'مخفی کردن گذرواژه' : 'نمایش گذرواژه'}
+              className="shrink-0 cursor-pointer text-muted"
+            >
+              {showPassword ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+            </button>
+          }
+          {...register('password')}
         />
 
-        <Button type="submit">ورود</Button>
+        <Button type="submit" loading={isSubmitting}>
+          ورود
+        </Button>
 
         <div className="flex items-center gap-[12px] py-[16px]">
           <span className="h-px flex-1 bg-outline-variant" />
@@ -51,7 +116,9 @@ export default function LoginPage() {
           <span className="h-px flex-1 bg-outline-variant" />
         </div>
 
-        <Button variant="outline">ورود با کد تایید</Button>
+        <Button variant="outline" onClick={() => navigate('/login/otp')}>
+          ورود با کد تایید
+        </Button>
       </form>
     </AuthLayout>
   );
