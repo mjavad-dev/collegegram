@@ -48,3 +48,18 @@ export async function register({ email, username, password }: RegisterInput): Pr
 
   return userRepository.toPublicUser(user);
 }
+
+export async function verifyEmail(email: string, code: string): Promise<PublicUser> {
+  const user = await userRepository.findByEmail(email);
+  if (!user || user.status !== 'PENDING') throw new AppError(400, 'OTP_INVALID', 'کد اشتباه است.');
+
+  await otpService.verify(user.id, 'REGISTER_VERIFY', code);
+  const active = await userRepository.updateUser(user.id, { status: 'ACTIVE' });
+  return userRepository.toPublicUser(active);
+}
+
+export async function resendVerification(email: string): Promise<{ resendAfterSeconds: number }> {
+  const user = await userRepository.findByEmail(email);
+  if (user && user.status === 'PENDING') await sendVerifyCode(user);
+  return { resendAfterSeconds: otpService.RESEND_AFTER_SECONDS };
+}
