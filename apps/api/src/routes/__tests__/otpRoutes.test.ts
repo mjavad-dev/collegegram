@@ -186,9 +186,10 @@ describe('POST /api/auth/otp/verify', () => {
 
     moveTimeForward(5 * 60 * 1000 + 1000);
     const res = await verifyCode(user.email, code);
-
+    
     expect(res.status).toBe(400);
-    expect(res.body.message).toBe('کد منقضی شده؛ کد جدید بگیرید.');
+    expect(res.body.error.code).toBe('OTP_EXPIRED');
+    expect(res.body.error.message).toBe('کد منقضی شده؛ کد جدید بگیرید.');
   });
 
   it('blocks the code after 5 wrong attempts', async () => {
