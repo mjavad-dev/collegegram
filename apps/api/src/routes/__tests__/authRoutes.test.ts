@@ -180,8 +180,8 @@ describe("POST /api/auth/password/reset", () => {
       });
 
     expect(secondReset.status).toBe(400);
-    expect(secondReset.status).toBe(400);
-    expect(secondReset.body.message).toBe("کد اشتباه است.");
+    expect(secondReset.body.error.code).toBe('OTP_INVALID');
+    expect(secondReset.body.error.message).toBe('کد اشتباه است.');
   });
 
   it("rejects a LOGIN_OTP code for password reset", async () => {
