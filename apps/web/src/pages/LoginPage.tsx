@@ -29,8 +29,14 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(schema) });
+
+  const typedEmail = () => {
+    const identifier = getValues('identifier')?.trim() ?? '';
+    return identifier.includes('@') ? identifier.toLowerCase() : undefined;
+  };
 
   async function onSubmit(values: LoginValues) {
     setServerError(null);
@@ -64,7 +70,7 @@ export default function LoginPage() {
             {serverError.code === 'EMAIL_NOT_VERIFIED' && (
               <>
                 {' '}
-                <Link to="/verify-email" className="font-bold underline">
+                <Link to="/verify-email" state={{ email: typedEmail(), needsCode: true }} className="font-bold underline">
                   تأیید ایمیل
                 </Link>
               </>

@@ -8,6 +8,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import LoginOtpPage from './pages/LoginOtpPage';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
           <Route path="/reset-password" element={guest(<ResetPasswordPage />)} />
           <Route path="/register" element={guest(<RegisterPage />)} />
+          <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
           <Route path="/home" element={protect(<HomePage />)} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
