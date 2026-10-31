@@ -11,6 +11,7 @@ import TextField from '../components/ui/TextField';
 import { api, ApiError } from '../lib/apiClient';
 import { messageFor } from '../lib/errorMessages';
 import { useAuth, type User as AuthUser } from '../context/auth';
+import AuthTabs from '../components/ui/AuthTabs';
 
 const schema = z.object({
   identifier: z.string().trim().min(1, { message: 'نام کاربری یا ایمیل را وارد کنید.' }),
@@ -44,6 +45,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
+     tabs={<AuthTabs />}
       footer={
         <>
           <span className="text-muted">حساب کاربری ندارید؟</span>
