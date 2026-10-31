@@ -12,6 +12,7 @@ import {
 import { createToken } from "../services/tokenService.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { loginLimiter } from "../middleware/loginLimiter.js";
+import { otpLimiter } from "../middleware/rateLimit.js";
 import { sendEmail } from "../services/emailService.js";
 import { passwordResetTemplate } from "../emails/templates.js";
 import * as otpService from "../services/otpService.js";
@@ -19,8 +20,7 @@ import { db } from "../db/index.js";
 
 const router = Router();
 
-// Forgot password
-router.post("/password/forgot", async (req, res, next) => {
+router.post("/password/forgot", otpLimiter, async (req, res, next) => {
   try {
     const { email } = req.body;
 
@@ -57,7 +57,6 @@ router.post("/password/forgot", async (req, res, next) => {
   }
 });
 
-// Reset password
 router.post("/password/reset", async (req, res, next) => {
   try {
     const { email, code, newPassword } = req.body;

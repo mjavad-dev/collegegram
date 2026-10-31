@@ -24,7 +24,6 @@ afterEach(async () => {
 
   it("stores the email in memory during tests", async () => {
 
-
     const { sentEmails, sendEmail } = await import("../emailService.js");
 
     await sendEmail({
@@ -59,5 +58,3 @@ expect(sentEmails[0]).toMatchObject({
 });
 });
 
-
-////// "npm test -- src/services/__tests__/emailService.test.ts"

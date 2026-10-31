@@ -3,15 +3,17 @@ import { Link, useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Lock, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
+import AuthTabs from '../components/ui/AuthTabs';
 import Button from '../components/ui/Button';
+import Divider from '../components/ui/Divider';
 import FormTitle from '../components/ui/FormTitle';
+import PasswordField from '../components/ui/PasswordField';
 import TextField from '../components/ui/TextField';
 import { api, ApiError } from '../lib/apiClient';
 import { messageFor } from '../lib/errorMessages';
 import { useAuth, type User as AuthUser } from '../context/auth';
-import AuthTabs from '../components/ui/AuthTabs';
 
 const schema = z.object({
   identifier: z.string().trim().min(1, { message: 'نام کاربری یا ایمیل را وارد کنید.' }),
@@ -24,7 +26,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const auth = useAuth();
   const [serverError, setServerError] = useState<ApiError | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -51,7 +52,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-     tabs={<AuthTabs />}
+      tabs={<AuthTabs />}
       footer={
         <>
           <span className="text-muted">حساب کاربری ندارید؟</span>
@@ -88,10 +89,8 @@ export default function LoginPage() {
           {...register('identifier')}
         />
 
-        <TextField
+        <PasswordField
           label="گذرواژه"
-          icon={Lock}
-          type={showPassword ? 'text' : 'password'}
           placeholder="گذرواژه خود را وارد کنید"
           autoComplete="current-password"
           error={errors.password?.message}
@@ -101,16 +100,6 @@ export default function LoginPage() {
               گذرواژه را فراموش کرده‌اید؟
             </Link>
           }
-          end={
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'مخفی کردن گذرواژه' : 'نمایش گذرواژه'}
-              className="shrink-0 cursor-pointer text-muted"
-            >
-              {showPassword ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
-            </button>
-          }
           {...register('password')}
         />
 
@@ -118,11 +107,7 @@ export default function LoginPage() {
           ورود
         </Button>
 
-        <div className="flex items-center gap-[12px] py-[16px]">
-          <span className="h-px flex-1 bg-outline-variant" />
-          <span className="text-[12px] leading-[20px] text-muted">یا</span>
-          <span className="h-px flex-1 bg-outline-variant" />
-        </div>
+        <Divider />
 
         <Button variant="outline" onClick={() => navigate('/login/otp')}>
           ورود با کد تایید
