@@ -4,6 +4,8 @@ import { AuthProvider } from './context/AuthContext';
 import GuestRoute from './components/layout/GuestRoute';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import HomePage from './pages/HomePage';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
@@ -16,6 +18,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/login" element={guest(<LoginPage />)} />
+          <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
+          <Route path="/reset-password" element={guest(<ResetPasswordPage />)} /> 
           <Route path="/home" element={protect(<HomePage />)} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
