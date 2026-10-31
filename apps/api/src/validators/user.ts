@@ -15,9 +15,12 @@ export const usernameSchema = z
 export const passwordSchema = z
   .string({ message: 'گذرواژه را وارد کنید.' })
   .min(8, { message: 'گذرواژه حداقل ۸ کاراکتر باشد.' })
-  .regex(/[a-zA-Z]/, { message: 'گذرواژه باید حرف انگلیسی داشته باشد.' })
-  .regex(/[0-9]/, { message: 'گذرواژه باید عدد داشته باشد.' });
-
+  .max(32, { message: 'گذرواژه حداکثر ۳۲ کاراکتر باشد.' })
+  .regex(/[a-z]/, { message: 'گذرواژه باید حرف کوچک انگلیسی داشته باشد.' })
+  .regex(/[A-Z]/, { message: 'گذرواژه باید حرف بزرگ انگلیسی داشته باشد.' })
+  .regex(/[0-9]/, { message: 'گذرواژه باید عدد داشته باشد.' })
+  .regex(/[^A-Za-z0-9\s]/, { message: 'گذرواژه باید یک نماد (مثل ! @ #) داشته باشد.' });
+  
 export const codeSchema = z
   .string({ message: 'کد را وارد کنید.' })
   .regex(/^\d{6}$/, { message: 'کد ۶ رقمی است.' });
