@@ -21,7 +21,6 @@ export async function requireAuth(
     const payload = verifyToken(token);
     const user = await findById(Number(payload.userId));
 
-    // کاربر باید وجود داشته باشد، فعال باشد و نسخه توکنش معتبر باشد.
     if (
       !user ||
       user.status !== 'ACTIVE' ||

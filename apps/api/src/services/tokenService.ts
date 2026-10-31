@@ -1,5 +1,4 @@
-
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
 export type TokenPayload = {
@@ -7,15 +6,11 @@ export type TokenPayload = {
   tokenVersion: number;
 };
 
-export function createToken(
-  userId: string,
-  tokenVersion: number
-): string {
-  return jwt.sign(
-    { sub: userId, tokenVersion },
-    env.jwtSecret,
-    { expiresIn: '1h' }
-  );
+const REMEMBER_ME_EXPIRES_IN = '30d';
+
+export function createToken(userId: string, tokenVersion: number, rememberMe = false): string {
+  const expiresIn = (rememberMe ? REMEMBER_ME_EXPIRES_IN : env.jwtExpiresIn) as NonNullable<SignOptions['expiresIn']>;
+  return jwt.sign({ sub: userId, tokenVersion }, env.jwtSecret, { expiresIn });
 }
 
 export function verifyToken(token: string): TokenPayload {
