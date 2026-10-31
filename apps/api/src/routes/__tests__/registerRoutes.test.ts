@@ -29,7 +29,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
   return {
     email: uniqueEmail(),
     username: uniqueUsername(),
-    password: 'secret123',
+    password: 'Secret123!',
     acceptTerms: true,
     ...overrides,
   };
@@ -97,8 +97,8 @@ describe('POST /api/auth/register', () => {
 
     const [row] = await findRows(body.email);
     expect(row?.status).toBe('PENDING');
-    expect(row?.passwordHash).not.toBe('secret123');
-    expect(await verifyPassword('secret123', row!.passwordHash)).toBe(true);
+    expect(row?.passwordHash).not.toBe('Secret123!');
+    expect(await verifyPassword('Secret123!', row!.passwordHash)).toBe(true);
   });
 
   it('sends a 6-digit code to the registered email', async () => {
@@ -131,6 +131,22 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(Object.keys(res.body.error.fields).sort()).toEqual(['acceptTerms', 'email', 'password', 'username']);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no uppercase letter', 'secret123!'],
+    ['no lowercase letter', 'SECRET123!'],
+    ['no digit', 'Secret!!!!'],
+    ['no symbol', 'Secret1234'],
+    ['fewer than 8 characters', 'Se1!'],
+    ['more than 32 characters', 'Secret123!'.padEnd(33, 'a')],
+  ])('rejects a password with %s', async (_label, password) => {
+    const res = await register(validBody({ password }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.fields.password).toBeDefined();
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -171,7 +187,7 @@ describe('POST /api/auth/register', () => {
     const first = await register(validBody({ email }));
     const newUsername = uniqueUsername();
 
-    const res = await register(validBody({ email, username: newUsername, password: 'another123' }));
+    const res = await register(validBody({ email, username: newUsername, password: 'Another123!' }));
 
     expect(res.status).toBe(201);
     expect(res.body.user.id).toBe(first.body.user.id);
@@ -180,7 +196,7 @@ describe('POST /api/auth/register', () => {
 
     const [row] = await findRows(email);
     expect(row?.username).toBe(newUsername);
-    expect(await verifyPassword('another123', row!.passwordHash)).toBe(true);
+    expect(await verifyPassword('Another123!', row!.passwordHash)).toBe(true);
   });
 
   it('sends a new code when a PENDING user registers again after 60 seconds', async () => {
@@ -312,12 +328,12 @@ describe('POST /api/auth/verify-email', () => {
   it('lets the user log in only after the email is verified', async () => {
     const u = await registerPending();
 
-    const before = await login(u.email, 'secret123');
+    const before = await login(u.email, 'Secret123!');
     expect(before.status).toBe(403);
     expect(before.body.error.code).toBe('EMAIL_NOT_VERIFIED');
 
     await verifyEmail(u.email, u.code);
-    const after = await login(u.email, 'secret123');
+    const after = await login(u.email, 'Secret123!');
 
     expect(after.status).toBe(200);
     expect(typeof after.body.token).toBe('string');
