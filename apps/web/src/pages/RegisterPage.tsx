@@ -1,52 +1,49 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Mail, User } from "lucide-react";
+import PasswordField from "../components/ui/PasswordField";
 
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import AuthLayout from "../components/layout/AuthLayout";
+import AuthTabs from "../components/ui/AuthTabs";
+import Button from "../components/ui/Button";
+import FormTitle from "../components/ui/FormTitle";
+import TextField from "../components/ui/TextField";
 
-import AuthLayout from '../components/layout/AuthLayout';
-import AuthTabs from '../components/ui/AuthTabs';
-import Button from '../components/ui/Button';
-import FormTitle from '../components/ui/FormTitle';
-import TextField from '../components/ui/TextField';
-
-import { api, ApiError } from '../lib/apiClient';
-import { messageFor } from '../lib/errorMessages';
+import { api, ApiError } from "../lib/apiClient";
+import { messageFor } from "../lib/errorMessages";
 
 // اعتبارسنجی فرم ثبت‌نام در فرانت
 const schema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, 'ایمیل را وارد کنید.')
-    .email('ایمیل معتبر نیست.'),
+    .min(1, "ایمیل را وارد کنید.")
+    .email("ایمیل معتبر نیست."),
 
   username: z
     .string()
     .trim()
-    .min(3, 'نام کاربری حداقل ۳ کاراکتر باشد.')
-    .max(30, 'نام کاربری حداکثر ۳۰ کاراکتر باشد.')
+    .min(3, "نام کاربری حداقل ۳ کاراکتر باشد.")
+    .max(30, "نام کاربری حداکثر ۳۰ کاراکتر باشد.")
     .regex(
       /^[a-zA-Z0-9_]+$/,
-      'نام کاربری فقط می‌تواند شامل حروف انگلیسی، عدد و _ باشد.',
+      "نام کاربری فقط می‌تواند شامل حروف انگلیسی، عدد و _ باشد.",
     ),
 
   password: z
     .string()
-    .min(8, 'گذرواژه حداقل ۸ کاراکتر باشد.')
-    .max(32, 'گذرواژه حداکثر ۳۲ کاراکتر باشد.')
-    .regex(/[a-z]/, 'گذرواژه باید حداقل یک حرف کوچک انگلیسی داشته باشد.')
-    .regex(/[A-Z]/, 'گذرواژه باید حداقل یک حرف بزرگ انگلیسی داشته باشد.')
-    .regex(
-      /[^a-zA-Z0-9]/,
-      'گذرواژه باید حداقل یک کاراکتر خاص داشته باشد.',
-    ),
+    .min(8, "گذرواژه حداقل ۸ کاراکتر باشد.")
+    .max(32, "گذرواژه حداکثر ۳۲ کاراکتر باشد.")
+    .regex(/[a-z]/, "گذرواژه باید حداقل یک حرف کوچک انگلیسی داشته باشد.")
+    .regex(/[A-Z]/, "گذرواژه باید حداقل یک حرف بزرگ انگلیسی داشته باشد.")
+    .regex(/[^a-zA-Z0-9]/, "گذرواژه باید حداقل یک کاراکتر خاص داشته باشد."),
 
-acceptTerms: z.boolean().refine((value) => value === true, {
-  message: 'برای ثبت‌نام باید با قوانین و حریم خصوصی موافقت کنید.',
-}),
+  acceptTerms: z.boolean().refine((value) => value === true, {
+    message: "برای ثبت‌نام باید با قوانین و حریم خصوصی موافقت کنید.",
+  }),
 });
 
 type RegisterValues = z.input<typeof schema>;
@@ -55,7 +52,6 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const [serverError, setServerError] = useState<ApiError | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -66,47 +62,44 @@ export default function RegisterPage() {
   } = useForm<RegisterValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: '',
-      username: '',
-      password: '',
+      email: "",
+      username: "",
+      password: "",
       acceptTerms: false,
     },
   });
 
-  const acceptTerms = watch('acceptTerms');
+  const acceptTerms = watch("acceptTerms");
 
   async function onSubmit(values: RegisterValues) {
     setServerError(null);
 
     try {
-      const data = await api<{ user: { email: string } }>(
-        '/auth/register',
-        {
-          method: 'POST',
-          body: {
-            ...values,
-            email: values.email.trim().toLowerCase(),
-            username: values.username.trim().toLowerCase(),
-          },
+      const data = await api<{ user: { email: string } }>("/auth/register", {
+        method: "POST",
+        body: {
+          ...values,
+          email: values.email.trim().toLowerCase(),
+          username: values.username.trim().toLowerCase(),
         },
-      );
+      });
 
-      navigate('/verify-email', {
+      navigate("/verify-email", {
         state: { email: data.user.email },
       });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 409 && err.fields) {
           if (err.fields.email) {
-            setError('email', {
-              type: 'server',
+            setError("email", {
+              type: "server",
               message: err.fields.email,
             });
           }
 
           if (err.fields.username) {
-            setError('username', {
-              type: 'server',
+            setError("username", {
+              type: "server",
               message: err.fields.username,
             });
           }
@@ -116,29 +109,29 @@ export default function RegisterPage() {
 
         if (err.status === 400 && err.fields) {
           if (err.fields.email) {
-            setError('email', {
-              type: 'server',
+            setError("email", {
+              type: "server",
               message: err.fields.email,
             });
           }
 
           if (err.fields.username) {
-            setError('username', {
-              type: 'server',
+            setError("username", {
+              type: "server",
               message: err.fields.username,
             });
           }
 
           if (err.fields.password) {
-            setError('password', {
-              type: 'server',
+            setError("password", {
+              type: "server",
               message: err.fields.password,
             });
           }
 
           if (err.fields.acceptTerms) {
-            setError('acceptTerms', {
-              type: 'server',
+            setError("acceptTerms", {
+              type: "server",
               message: err.fields.acceptTerms,
             });
           }
@@ -148,9 +141,7 @@ export default function RegisterPage() {
 
         setServerError(err);
       } else {
-        setServerError(
-          new ApiError(0, 'UNKNOWN', ''),
-        );
+        setServerError(new ApiError(0, "UNKNOWN", ""));
       }
     }
   }
@@ -185,7 +176,7 @@ export default function RegisterPage() {
           autoComplete="email"
           error={errors.email?.message}
           className="pb-[20px]"
-          {...register('email')}
+          {...register("email")}
         />
 
         <TextField
@@ -195,36 +186,16 @@ export default function RegisterPage() {
           autoComplete="username"
           error={errors.username?.message}
           className="pb-[20px]"
-          {...register('username')}
+          {...register("username")}
         />
 
-        <TextField
+        <PasswordField
           label="گذرواژه"
-          icon={Lock}
-          type={showPassword ? 'text' : 'password'}
           placeholder="گذرواژه خود را وارد کنید"
           autoComplete="new-password"
           error={errors.password?.message}
           className="pb-[20px]"
-          end={
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={
-                showPassword
-                  ? 'مخفی کردن گذرواژه'
-                  : 'نمایش گذرواژه'
-              }
-              className="shrink-0 cursor-pointer text-muted"
-            >
-              {showPassword ? (
-                <EyeOff size={18} strokeWidth={1.75} />
-              ) : (
-                <Eye size={18} strokeWidth={1.75} />
-              )}
-            </button>
-          }
-          {...register('password')}
+          {...register("password")}
         />
 
         <div className="pb-[24px]">
@@ -232,24 +203,24 @@ export default function RegisterPage() {
             <input
               type="checkbox"
               className="mt-[3px] size-[16px] shrink-0 accent-primary"
-              {...register('acceptTerms')}
+              {...register("acceptTerms")}
             />
 
             <span>
-              با{' '}
+              با{" "}
               <Link
                 to="/terms"
                 className="font-semibold text-primary underline"
               >
                 قوانین
-              </Link>{' '}
-              و{' '}
+              </Link>{" "}
+              و{" "}
               <Link
                 to="/privacy"
                 className="font-semibold text-primary underline"
               >
                 حریم خصوصی
-              </Link>{' '}
+              </Link>{" "}
               موافقم.
             </span>
           </label>
@@ -264,11 +235,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <Button
-          type="submit"
-          loading={isSubmitting}
-          disabled={!acceptTerms}
-        >
+        <Button type="submit" loading={isSubmitting} disabled={!acceptTerms}>
           ساخت حساب
         </Button>
       </form>
