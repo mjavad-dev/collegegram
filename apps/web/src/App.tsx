@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import HomePage from './pages/HomePage';
+import RegisterPage from './pages/RegisterPage';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/login" element={guest(<LoginPage />)} />
           <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
           <Route path="/reset-password" element={guest(<ResetPasswordPage />)} /> 
+          <Route path="/register" element={guest(<RegisterPage />)} />
           <Route path="/home" element={protect(<HomePage />)} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
