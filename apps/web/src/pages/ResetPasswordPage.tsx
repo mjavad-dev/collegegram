@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, CircleCheck } from 'lucide-react';
 import AuthCard from '../components/layout/AuthCard';
 import Button from '../components/ui/Button';
 import FormTitle from '../components/ui/FormTitle';
@@ -34,7 +34,7 @@ export default function ResetPasswordPage() {
 
                 <TextField
                     label="کد تأیید ۶ رقمی"
-                    icon={ShieldCheck}
+                    icon={CircleCheck}
                     inputMode="numeric"
                     maxLength={6}
                     placeholder="- - - - - -"

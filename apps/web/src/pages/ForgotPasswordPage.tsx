@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
         <Button type="submit">ارسال کد بازیابی</Button>
 
         <p className="text-center text-sub text-muted">
-          گذرواژه را به یاد آوردید؟{' '}
+          گذرواژه را به یاد آورده‌اید؟{' '}
           <Link to="/login" className="font-bold text-primary">
             ورود
           </Link>
