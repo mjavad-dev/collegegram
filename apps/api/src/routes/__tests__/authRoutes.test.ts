@@ -19,7 +19,6 @@ vi.mock("../../services/emailService.js", () => ({
   sendEmail: vi.fn(),
 }));
 
-//////// هر بار یک کاربر فعال
 const EMAIL_PREFIX = "reset-test-";
 let counter = 0;
 
@@ -114,7 +113,6 @@ describe("POST /api/auth/password/reset", () => {
       .set({ passwordHash: await bcrypt.hash(oldPassword, 10) })
       .where(eq(users.email, user.email));
 
-    //// Request a password reset code
     await request(app)
       .post("/api/auth/password/forgot")
       .send({ email: user.email });
@@ -124,7 +122,6 @@ describe("POST /api/auth/password/reset", () => {
 
     expect(code).toBeDefined();
 
-    //// Reset the password
     const resetRes = await request(app).post("/api/auth/password/reset").send({
       email: user.email,
       code,
@@ -133,14 +130,12 @@ describe("POST /api/auth/password/reset", () => {
 
     expect(resetRes.status).toBe(200);
 
-    //// old password dont work
     const oldLogin = await request(app)
       .post("/api/auth/login")
       .send({ identifier: user.email, password: oldPassword });
 
     expect(oldLogin.status).toBe(401);
 
-    ////// new password
     const newLogin = await request(app)
       .post("/api/auth/login")
       .send({ identifier: user.email, password: newPassword });
@@ -218,7 +213,6 @@ describe("POST /api/auth/password/reset", () => {
       .set({ passwordHash: await bcrypt.hash(oldPassword, 10) })
       .where(eq(users.email, user.email));
 
-    // Login twice to obtain two tokens.
     const login1 = await request(app)
       .post("/api/auth/login")
       .send({ identifier: user.email, password: oldPassword });
@@ -236,7 +230,6 @@ describe("POST /api/auth/password/reset", () => {
     expect(token1).toBeDefined();
     expect(token2).toBeDefined();
 
-    // Request a password reset code.
     await request(app)
       .post("/api/auth/password/forgot")
       .send({ email: user.email });
@@ -246,7 +239,6 @@ describe("POST /api/auth/password/reset", () => {
 
     expect(code).toBeDefined();
 
-    // Reset the password.
     const resetRes = await request(app).post("/api/auth/password/reset").send({
       email: user.email,
       code,
@@ -255,7 +247,6 @@ describe("POST /api/auth/password/reset", () => {
 
     expect(resetRes.status).toBe(200);
 
-    // Both old tokens must now be rejected.
     const me1 = await request(app)
       .get("/api/auth/me")
       .set("Authorization", `Bearer ${token1}`);
@@ -267,7 +258,6 @@ describe("POST /api/auth/password/reset", () => {
     expect(me1.status).toBe(401);
     expect(me2.status).toBe(401);
 
-    // Password reset must not automatically log the user in.
     const newLogin = await request(app)
       .post("/api/auth/login")
       .send({ identifier: user.email, password: newPassword });
@@ -276,4 +266,3 @@ describe("POST /api/auth/password/reset", () => {
   });
 });
 
-///////////////////// "npx vitest run src/routes/__tests__/authRoutes.test.ts"
