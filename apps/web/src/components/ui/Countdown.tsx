@@ -1,47 +1,35 @@
+import { useEffect, useRef, useState } from 'react';
 
-import { useEffect, useState } from 'react';
+const toPersianDigits = (text: string) => text.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 type CountdownProps = {
   initialSeconds?: number;
-  resetKey?: number;
   onComplete?: () => void;
 };
 
-export default function Countdown({
-  initialSeconds = 60,
-  resetKey = 0,
-  onComplete,
-}: CountdownProps) {
-  const [remainingSeconds, setRemainingSeconds] =
-    useState(initialSeconds);
+export default function Countdown({ initialSeconds = 60, onComplete }: CountdownProps) {
+  const [remaining, setRemaining] = useState(initialSeconds);
+  const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
-    setRemainingSeconds(initialSeconds);
-  }, [initialSeconds, resetKey]);
+    onCompleteRef.current = onComplete;
+  });
 
   useEffect(() => {
-    if (remainingSeconds <= 0) {
-      onComplete?.();
+    if (remaining <= 0) {
+      onCompleteRef.current?.();
       return;
     }
+    const timer = setTimeout(() => setRemaining((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [remaining]);
 
-    const timerId = setInterval(() => {
-      setRemainingSeconds((previous) => previous - 1);
-    }, 1000);
-
-    return () => {
-      clearInterval(timerId);
-    };
-  }, [remainingSeconds, onComplete]);
-
-  const minutes = Math.floor(remainingSeconds / 60);
-  const seconds = remainingSeconds % 60;
-
-  const formattedTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
+  const seconds = String(remaining % 60).padStart(2, '0');
 
   return (
     <span dir="ltr" className="tabular-nums">
-      {formattedTime}
+      {toPersianDigits(`${minutes}:${seconds}`)}
     </span>
   );
 }

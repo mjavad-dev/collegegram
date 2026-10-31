@@ -11,8 +11,7 @@ import {
 } from "../repositories/userRepository.js";
 import { createToken } from "../services/tokenService.js";
 import { requireAuth } from "../middleware/requireAuth.js";
-import { loginLimiter } from "../middleware/loginLimiter.js";
-import { otpLimiter } from "../middleware/rateLimit.js";
+import { loginLimiter, otpLimiter } from "../middleware/rateLimit.js";
 import { sendEmail } from "../services/emailService.js";
 import { passwordResetTemplate } from "../emails/templates.js";
 import * as otpService from "../services/otpService.js";
@@ -159,7 +158,7 @@ router.post("/password/reset", async (req, res, next) => {
  */
 router.post("/login", loginLimiter, async (req, res, next) => {
   try {
-    const { identifier, password } = req.body;
+    const { identifier, password, rememberMe } = req.body;
 
     if (
       typeof identifier !== "string" ||
@@ -213,7 +212,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       });
     }
 
-    const token = createToken(String(user.id), user.tokenVersion);
+    const token = createToken(String(user.id), user.tokenVersion, rememberMe === true);
 
     return res.status(200).json({
       token,

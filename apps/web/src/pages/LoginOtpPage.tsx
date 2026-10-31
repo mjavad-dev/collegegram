@@ -1,192 +1,170 @@
-
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { z } from 'zod';
+import { Mail } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
+import AuthTabs from '../components/ui/AuthTabs';
 import Button from '../components/ui/Button';
-import FormTitle from '../components/ui/FormTitle';
-import TextField from '../components/ui/TextField';
-import OtpInput from '../components/ui/OtpInput';
 import Countdown from '../components/ui/Countdown';
-import { api, ApiError } from '../lib/apiClient';
+import FormTitle from '../components/ui/FormTitle';
+import OtpInput from '../components/ui/OtpInput';
+import TextField from '../components/ui/TextField';
+import { api } from '../lib/apiClient';
 import { messageFor } from '../lib/errorMessages';
 import { useAuth, type User as AuthUser } from '../context/auth';
 
-type RequestOtpResponse = {
-  message: string;
-};
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
-type VerifyOtpResponse = {
-  token: string;
-  user: AuthUser;
-};
+const footer = (
+  <>
+    <span className="text-muted">حساب کاربری ندارید؟</span>
+    <Link to="/register" className="font-bold text-primary">
+      ثبت‌نام
+    </Link>
+  </>
+);
 
 export default function LoginOtpPage() {
   const navigate = useNavigate();
   const auth = useAuth();
 
+  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'otp'>('email');
-  const [serverError, setServerError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(60);
   const [canResend, setCanResend] = useState(false);
-  const [resetKey, setResetKey] = useState(0);
+  const [round, setRound] = useState(0);
 
-  async function requestCode() {
-    setServerError(null);
-    setLoading(true);
+  async function requestCode(event?: FormEvent) {
+    event?.preventDefault();
+    setError(null);
 
+    const parsed = emailSchema.safeParse(email);
+    if (!parsed.success) {
+      setError(email.trim() ? 'ایمیل معتبر نیست.' : 'ایمیل را وارد کنید.');
+      return;
+    }
+
+    setBusy(true);
     try {
-      await api<RequestOtpResponse>('/auth/otp/request', {
+      const data = await api<{ resendAfterSeconds: number }>('/auth/otp/request', {
         method: 'POST',
-        body: { email: email.trim().toLowerCase() },
+        body: { email: parsed.data },
       });
-
-      setStep('otp');
+      setEmail(parsed.data);
+      setResendIn(data.resendAfterSeconds ?? 60);
       setCanResend(false);
+      setRound((value) => value + 1);
       setCode('');
-      setResetKey((previous) => previous + 1);
-    } catch (error) {
-      setServerError(
-        error instanceof ApiError
-          ? error
-          : new ApiError(0, 'UNKNOWN', ''),
-      );
+      setStep('code');
+    } catch (err) {
+      setError(messageFor(err));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
-  async function verifyCode() {
-    setServerError(null);
-    setLoading(true);
+  async function verify(value: string) {
+    if (value.length !== 6 || busy) return;
 
+    setBusy(true);
+    setError(null);
     try {
-      const data = await api<VerifyOtpResponse>('/auth/otp/verify', {
+      const data = await api<{ token: string; user: AuthUser }>('/auth/otp/verify', {
         method: 'POST',
-        body: {
-          email: email.trim().toLowerCase(),
-          code,
-        },
+        body: { email, code: value },
       });
-
       auth.login(data.token, data.user);
       navigate('/home', { replace: true });
-    } catch (error) {
-      setServerError(
-        error instanceof ApiError
-          ? error
-          : new ApiError(0, 'UNKNOWN', ''),
-      );
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      setError(messageFor(err));
+      setBusy(false);
     }
+  }
+
+  function handleCodeChange(value: string) {
+    setCode(value);
+    if (value.length === 6) verify(value);
+  }
+
+  if (step === 'email') {
+    return (
+      <AuthLayout tabs={<AuthTabs />} footer={footer}>
+        <form className="flex flex-col" noValidate onSubmit={requestCode}>
+          <FormTitle title="ورود با کد تایید" subtitle="ایمیل خود را وارد کنید." className="pb-[26px]" />
+
+          <TextField
+            label="ایمیل"
+            icon={Mail}
+            type="email"
+            dir="ltr"
+            placeholder="name@example.com"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={error}
+            className="pb-[40px]"
+          />
+
+          <Button type="submit" loading={busy}>
+            ارسال کد
+          </Button>
+
+          <Link to="/login" className="mt-[16px] text-center text-[13px] leading-[20px] font-semibold text-muted">
+            ورود با گذرواژه →
+          </Link>
+        </form>
+      </AuthLayout>
+    );
   }
 
   return (
-    <AuthLayout
-      footer={
-        <>
-          <span className="text-muted">حساب کاربری ندارید؟</span>
-          <Link to="/register" className="font-bold text-primary">
-            ثبت‌نام
-          </Link>
-        </>
-      }
-    >
-      <div className="flex flex-col">
-        <FormTitle
-          title={step === 'email' ? 'کد تأیید را وارد کنید' : 'کد تأیید را وارد کنید'}
-          subtitle={
-            step === 'email'
-              ? 'برای ورود، ایمیل خود را وارد کنید.'
-              : `کد تأیید به ایمیل ${email} ارسال شده است.`
-          }
-          className="pb-[26px]"
-        />
+    <AuthLayout tabs={<AuthTabs />} footer={footer}>
+      <form
+        className="flex flex-col"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          verify(code);
+        }}
+      >
+        <FormTitle title="کد تأیید را وارد کنید" subtitle="کد ۶ رقمی ایمیل‌شده را وارد کنید." className="pb-[26px]" />
 
-        {serverError && (
-          <div
-            role="alert"
-            className="mb-[16px] rounded-field bg-active px-[14px] py-[10px] text-sub text-on-active"
-          >
-            {messageFor(serverError)}
-          </div>
-        )}
+        <div className="flex flex-col gap-[6px] pb-[40px]">
+          <p className="text-label font-semibold text-muted">
+            کد ارسال‌شده به <bdi dir="ltr">{email}</bdi>
+          </p>
+          <OtpInput value={code} onChange={handleCodeChange} disabled={busy} error={error} />
+        </div>
 
-        {step === 'email' ? (
-          <>
-            <TextField
-              label="ایمیل"
-              type="email"
-              placeholder="example@email.com"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="pb-[32px]"
-            />
+        <Button type="submit" loading={busy} disabled={code.length !== 6}>
+          تأیید و ورود
+        </Button>
 
-            <Button
-              type="button"
-              loading={loading}
-              disabled={!email.trim()}
-              onClick={requestCode}
-            >
-              ارسال کد تأیید
-            </Button>
-          </>
-        ) : (
-          <>
-            <OtpInput
-              value={code}
-              onChange={setCode}
-              disabled={loading}
-            />
-
-            <div className="flex items-center justify-between py-[20px] text-[12px]">
-              <span className="text-muted">کد را دریافت نکرده‌اید؟</span>
-
-              {canResend ? (
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={requestCode}
-                  className="font-semibold text-primary disabled:opacity-50"
-                >
-                  ارسال مجدد کد
-                </button>
-              ) : (
-                <Countdown
-                  key={resetKey}
-                  initialSeconds={60}
-                  onComplete={() => setCanResend(true)}
-                />
-              )}
-            </div>
-
-            <Button
-              type="button"
-              loading={loading}
-              disabled={code.length !== 6}
-              onClick={verifyCode}
-            >
-              تأیید و ورود
-            </Button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setStep('email');
-                setCode('');
-                setServerError(null);
-              }}
-              className="mt-[20px] text-center text-[13px] font-semibold text-muted"
-            >
-              تغییر ایمیل
+        <div className="mt-[16px] flex items-center justify-center gap-[16px] text-[13px] leading-[20px] font-semibold text-muted">
+          {canResend ? (
+            <button type="button" onClick={() => requestCode()} className="cursor-pointer text-primary">
+              ارسال دوباره‌ی کد
             </button>
-          </>
-        )}
-      </div>
+          ) : (
+            <span>
+              ارسال دوباره تا <Countdown key={round} initialSeconds={resendIn} onComplete={() => setCanResend(true)} />
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setStep('email');
+              setError(null);
+            }}
+            className="cursor-pointer"
+          >
+            تغییر ایمیل →
+          </button>
+        </div>
+      </form>
     </AuthLayout>
   );
 }

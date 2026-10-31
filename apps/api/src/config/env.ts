@@ -1,4 +1,5 @@
 const jwtSecret = process.env.JWT_SECRET;
+const jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1d";
 const smtpHost = process.env.SMTP_HOST;
 const smtpPort = Number(process.env.SMTP_PORT);
 const smtpSecure = process.env.SMTP_SECURE === "true";
@@ -12,10 +13,11 @@ if (!jwtSecret) {
 
 export const env = {
   jwtSecret,
+  jwtExpiresIn,
   smtpHost,
   smtpPort,
   smtpSecure,
   smtpFrom,
   smtpUser,
-smtpPass,
+  smtpPass,
 };
