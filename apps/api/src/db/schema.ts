@@ -12,6 +12,10 @@ export const users = pgTable('users', {
   status: userStatus('status').notNull().default('PENDING'),
   tokenVersion: integer('token_version').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  displayName: text('display_name'),
+  avatarUrl: text('avatar_url'),
+  bio: text('bio'),
+  website: text('website'),
 });
 
 export const oneTimeCodes = pgTable(
