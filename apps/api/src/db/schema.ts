@@ -1,4 +1,5 @@
-import { pgTable, pgEnum, integer, text, timestamp, index } from 'drizzle-orm/pg-core';
+import { pgTable, pgEnum, integer, text, timestamp, index, boolean, primaryKey, unique, check } from 'drizzle-orm/pg-core';
+import { sql } from "drizzle-orm";
 
 export const userStatus = pgEnum('user_status', ['PENDING', 'ACTIVE']);
 
@@ -35,7 +36,41 @@ export const oneTimeCodes = pgTable(
   (t) => [index('one_time_codes_user_purpose_idx').on(t.userId, t.purpose)],
 );
 
+export const posts = pgTable('posts', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer('user_id').notNull().references(() => users.id, {onDelete: 'cascade'}),
+  caption: text('caption'),
+  closeFriendsOnly: boolean('close_friends_only').notNull().default(false),
+  commentsDisabled: boolean('comments_disabled').notNull().default(false),
+  createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
+}, (t) => [index('posts_user_created_idx').on(t.userId, t.createdAt)]);
+
+export const postMedia = pgTable('post_media', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  postId: integer('post_id').notNull().references(() => posts.id, {onDelete: 'cascade'}),
+  position: integer('position').notNull(),
+  url:text('url').notNull(),
+}, (t) =>
+    [unique('post_media_post_position_unique').on(t.postId, t.position),
+    check('post_media_position_non_negative', sql`${t.position} >= 0`)
+]);
+
+export const tags = pgTable('tags', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  name: text('name').notNull().unique(),
+});
+
+export const postTags = pgTable('post_tags', {
+  postId: integer('post_id').notNull().references(() => posts.id, {onDelete: 'cascade'}),
+  tagId: integer('tag_id').notNull().references(() => tags.id, {onDelete: 'cascade'}),
+}, (t) => [primaryKey({columns: [t.postId, t.tagId]}), index('post_tags_tag_idx').on(t.tagId)]);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type OneTimeCode = typeof oneTimeCodes.$inferSelect;
 export type CodePurpose = (typeof codePurpose.enumValues)[number];
+export type Post = typeof posts.$inferSelect;
+export type NewPost = typeof posts.$inferInsert;
+export type PostMedia = typeof postMedia.$inferSelect;
+export type NewPostMedia = typeof postMedia.$inferInsert;
+export type Tag = typeof tags.$inferSelect;
