@@ -1,10 +1,15 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext } from "react";
 
 export type User = {
   id: number;
   email: string;
   username: string;
-  status: 'PENDING' | 'ACTIVE';
+  status: "PENDING" | "ACTIVE";
+
+  displayName: string | null;
+  bio: string | null;
+  website: string | null;
+  avatarUrl: string | null;
 };
 
 export type AuthContextValue = {
@@ -18,6 +23,6 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

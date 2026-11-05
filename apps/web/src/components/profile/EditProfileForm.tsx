@@ -1,0 +1,189 @@
+import { useEffect, useRef } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Smile, User as UserIcon, Link as LinkIcon } from "lucide-react";
+
+import { useAuth } from "../../context/auth";
+import TextField from "../ui/TextField";
+import Button from "../ui/Button";
+
+const WEBSITE_REGEX = /^([a-z0-9-]+\.)+[a-z]{2,}$/i;
+
+const editProfileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(1, "نام نمایشی را وارد کن.")
+    .max(50, "نام نمایشی نباید بیشتر از ۵۰ کاراکتر باشد"),
+
+  bio: z.string().max(150, "بیو نباید بیشتر از ۱۵۰ کاراکتر باشد"),
+
+  website: z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (value === "") return true;
+      const url =
+        value.startsWith("http://") || value.startsWith("https://")
+          ? value
+          : `https://${value}`;
+      return z.url({ hostname: WEBSITE_REGEX }).safeParse(url).success;
+    }, "نشانی معتبر نیست؛ مثلاً collegegram.ir/name"),
+});
+
+type EditProfileFormValues = z.infer<typeof editProfileSchema>;
+
+export function EditProfileForm() {
+  const { user } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const form = useForm<EditProfileFormValues>({
+    resolver: zodResolver(editProfileSchema),
+    mode: "onBlur",
+    defaultValues: { displayName: "", bio: "", website: "" },
+  });
+
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        displayName: user.displayName ?? "",
+        bio: user.bio ?? "",
+        website: user.website ?? "",
+      });
+    }
+  }, [user, form.reset]);
+
+  async function onSubmit(values: EditProfileFormValues) {
+    // TODO: صدا زدن API ویرایش پروفایل
+    console.log(values);
+  }
+
+  const bioLength = form.watch("bio").length;
+
+  return (
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {/* بدنهٔ قابل اسکرول */}
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 pb-2 pt-5">
+        {/* avatar */}
+        <div className="flex items-center gap-3 rounded-[14px] border border-[#EBE9E4] bg-[#F8F7F4] px-[14px] py-3">
+          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EFEDE8]">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt=""
+                className="size-full object-cover"
+              />
+            ) : (
+              <UserIcon size={24} className="text-[#78716C]" aria-hidden="true" />
+            )}
+          </div>
+
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-bold leading-[22px] text-[#1C1917]">
+              عکس پروفایل
+            </span>
+            <span className="text-xs leading-[18px] text-[#57534E]">
+              مربعی یا عمودی، حداکثر ۵ مگابایت
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="ms-auto h-9 rounded-full px-4 text-[13px] font-bold leading-[18px] text-[#D43A0C]"
+          >
+            تغییر عکس
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+          />
+        </div>
+
+        <TextField
+          label="نام نمایشی"
+          icon={Smile}
+          {...form.register("displayName")}
+          error={form.formState.errors.displayName?.message}
+        />
+
+        {/* نام کاربری: کل گروه شفافیت ۰.۵۵ دارد (لیبل + فیلد + راهنما) */}
+        <div className="flex flex-col gap-2 opacity-[0.55]">
+          <TextField
+            label="نام کاربری"
+            icon={UserIcon}
+            disabled
+            value={user?.username ?? ""}
+          />
+          <p className="text-xs leading-[18px] text-[#78716C]">
+            نام کاربری پس از ساخت حساب قابل تغییر نیست.
+          </p>
+        </div>
+
+        {/* bio */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <label htmlFor="bio" className="text-[13px] font-semibold leading-5 text-[#1C1917]">
+              بیو
+            </label>
+            <span className="text-xs leading-[18px] text-[#78716C]">
+              {bioLength.toLocaleString("fa-IR")} از {(150).toLocaleString("fa-IR")}
+            </span>
+          </div>
+
+          <textarea
+            id="bio"
+            maxLength={150}
+            {...form.register("bio")}
+            className="h-[104px] w-full resize-none rounded-xl border border-[#EBE9E4] bg-[#F8F7F4] px-[14px] py-3 text-sm leading-6 text-[#1C1917] outline-none focus-visible:ring-2 focus-visible:ring-[#D43A0C]"
+          />
+
+          {form.formState.errors.bio?.message && (
+            <p role="alert" className="text-[11px] leading-5 text-error">
+              {form.formState.errors.bio.message}
+            </p>
+          )}
+        </div>
+
+        <TextField
+          label="لینک"
+          icon={LinkIcon}
+          type="text"
+          dir="ltr"
+          className="text-right"
+          placeholder="collegegram.ir/name"
+          {...form.register("website")}
+          error={form.formState.errors.website?.message}
+        />
+      </div>
+
+      {/* footer */}
+      <div className="flex shrink-0 items-center gap-2 border-t border-[#EBE9E4] px-5 pb-[max(28px,env(safe-area-inset-bottom))] pt-[14px] md:pb-4">
+        <Button
+          type="submit"
+          variant="primary"
+          className="!w-auto flex-1 px-6 md:min-w-[130px] md:flex-none"
+        >
+          ذخیرهٔ تغییرات
+        </Button>
+
+        <Dialog.Close asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="!w-auto min-w-[91px] px-6"
+          >
+            انصراف
+          </Button>
+        </Dialog.Close>
+      </div>
+    </form>
+  );
+}
