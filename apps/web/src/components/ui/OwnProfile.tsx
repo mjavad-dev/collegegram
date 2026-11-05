@@ -2,6 +2,9 @@ import { Pencil, Settings, Share2, UserRound } from "lucide-react";
 
 import ProfileTabs from "./ProfileTabs";
 
+import { Modal } from "./Modal";
+import { EditProfileForm } from "../profile/EditProfileForm";
+
 type OwnProfileProps = {
   username?: string;
   fullName?: string;
@@ -98,14 +101,20 @@ export default function OwnProfile({
 
       {/* Profile actions */}
       <div className="mt-6 flex h-[40px] items-center gap-2">
-        <button
-          type="button"
-          onClick={onEdit}
-          className="flex h-[36px] flex-1 items-center justify-center gap-2 rounded-full border border-[#E6E2DC] bg-white px-4 text-[13px] font-bold leading-[18px] text-[#1C1917] transition-colors hover:bg-[#F8F7F4]"
-        >
-          <Pencil size={18} strokeWidth={1.8} />
-          <span>ویرایش پروفایل</span>
-        </button>
+        <Modal
+          trigger={
+            <button
+              type="button"
+              onClick={onEdit}
+              className="flex h-[36px] flex-1 items-center justify-center gap-2 rounded-full border border-[#E6E2DC] bg-white px-4 text-[13px] font-bold leading-[18px] text-[#1C1917] transition-colors hover:bg-[#F8F7F4]"
+            >
+              <Pencil size={18} strokeWidth={1.8} />
+              <span>ویرایش پروفایل</span>
+            </button>
+          }
+          title="ویرایش پروفایل"
+          content={<EditProfileForm />}
+        />
 
         <button
           type="button"
