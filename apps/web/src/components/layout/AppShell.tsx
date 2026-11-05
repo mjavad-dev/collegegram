@@ -1,22 +1,32 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
-import { Bell, Compass, House, LogOut, MessageCircle, Plus, Search, User, type LucideIcon } from 'lucide-react';
-import { useAuth } from '../../context/auth';
-import logo from '../../assets/logo.png';
-import avatar from '../../assets/avatar.png';
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import {
+  Bell,
+  Compass,
+  House,
+  LogOut,
+  MessageCircle,
+  Plus,
+  Search,
+  User,
+  type LucideIcon,
+} from "lucide-react";
+import { useAuth } from "../../context/auth";
+import logo from "../../assets/logo.png";
+import avatar from "../../assets/avatar.png";
 
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
-  { label: 'خانه', icon: House, to: '/home' },
-  { label: 'جست‌وجو', icon: Search },
-  { label: 'کاوش', icon: Compass },
-  { label: 'پیام‌ها', icon: MessageCircle },
-  { label: 'اعلان‌ها', icon: Bell },
-  { label: 'پروفایل', icon: User },
+  { label: "خانه", icon: House, to: "/home" },
+  { label: "جست‌وجو", icon: Search },
+  { label: "کاوش", icon: Compass },
+  { label: "پیام‌ها", icon: MessageCircle },
+  { label: "اعلان‌ها", icon: Bell },
+  { label: "پروفایل", icon: User, to: "/profile" },
 ];
 
-const glass = 'border border-white/70 bg-white/60 backdrop-blur-[32px]';
+const glass = "border border-white/70 bg-white/60 backdrop-blur-[32px]";
 
 function NavRail() {
   const { user, logout } = useAuth();
@@ -33,22 +43,37 @@ function NavRail() {
 
       <nav className="mt-[12px] flex flex-col gap-[4px]">
         {navItems.map(({ label, icon: Icon, to }) => {
-          const active = to === '/home';
+          const active = to === "/home";
           const classes = `flex h-[52px] items-center gap-[14px] rounded-full px-[16px] text-[14px] leading-[20px] font-semibold ${
-            active ? 'bg-active text-on-active' : 'text-muted hover:bg-surface-container/60'
+            active
+              ? "bg-active text-on-active"
+              : "text-muted hover:bg-surface-container/60"
           }`;
           const content = (
             <>
-              <Icon size={22} strokeWidth={1.75} className={active ? 'text-primary' : ''} />
+              <Icon
+                size={22}
+                strokeWidth={1.75}
+                className={active ? "text-primary" : ""}
+              />
               {label}
             </>
           );
           return to ? (
-            <Link key={label} to={to} aria-current={active ? 'page' : undefined} className={classes}>
+            <Link
+              key={label}
+              to={to}
+              aria-current={active ? "page" : undefined}
+              className={classes}
+            >
               {content}
             </Link>
           ) : (
-            <button key={label} type="button" className={`${classes} cursor-pointer`}>
+            <button
+              key={label}
+              type="button"
+              className={`${classes} cursor-pointer`}
+            >
               {content}
             </button>
           );
@@ -59,10 +84,19 @@ function NavRail() {
       <hr className="my-[4px] border-outline-variant" />
 
       <div className="flex h-[48px] items-center gap-[12px] px-[16px]">
-        <img src={avatar} alt="" className="size-[36px] shrink-0 rounded-full border-2 border-outline object-cover" />
+        <img
+          src={avatar}
+          alt=""
+          className="size-[36px] shrink-0 rounded-full border-2 border-outline object-cover"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-          <span className="truncate text-[13px] leading-[17px] font-semibold text-ink">{user?.username}</span>
-          <span dir="ltr" className="truncate text-right text-[11px] leading-[15px] text-muted">
+          <span className="truncate text-[13px] leading-[17px] font-semibold text-ink">
+            {user?.username}
+          </span>
+          <span
+            dir="ltr"
+            className="truncate text-right text-[11px] leading-[15px] text-muted"
+          >
             {user?.email}
           </span>
         </div>
@@ -101,7 +135,11 @@ function MobileTabBar() {
       >
         <House size={23} strokeWidth={1.75} />
       </Link>
-      <button type="button" aria-label="کاوش" className="flex h-[48px] flex-1 cursor-pointer items-center justify-center text-muted">
+      <button
+        type="button"
+        aria-label="کاوش"
+        className="flex h-[48px] flex-1 cursor-pointer items-center justify-center text-muted"
+      >
         <Compass size={23} strokeWidth={1.75} />
       </button>
       <span className="flex flex-1 justify-center">
@@ -121,9 +159,17 @@ function MobileTabBar() {
         <Bell size={23} strokeWidth={1.75} />
         <span className="absolute top-[9px] right-[calc(50%-14px)] size-[8px] rounded-full bg-error" />
       </button>
-      <button type="button" aria-label="پروفایل" className="flex h-[48px] flex-1 cursor-pointer items-center justify-center">
-        <img src={avatar} alt="" className="size-[28px] rounded-full border-2 border-white/70 object-cover" />
-      </button>
+      <Link
+        to="/profile"
+        aria-label="پروفایل"
+        className="flex h-[48px] flex-1 cursor-pointer items-center justify-center"
+      >
+        <img
+          src={avatar}
+          alt=""
+          className="size-[28px] rounded-full border-2 border-white/70 object-cover"
+        />
+      </Link>
     </nav>
   );
 }
@@ -132,7 +178,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-page">
       <NavRail />
-      <main className="px-[16px] pt-[24px] pb-[100px] lg:pr-[292px] lg:pb-[24px]">{children}</main>
+      <main className="px-[16px] pt-[24px] pb-[100px] lg:pr-[292px] lg:pb-[24px]">
+        {children}
+      </main>
       <MobileTabBar />
     </div>
   );

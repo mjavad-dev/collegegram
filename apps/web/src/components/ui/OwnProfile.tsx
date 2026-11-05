@@ -1,11 +1,6 @@
-import {
-  Pencil,
-  Settings,
-  Share2,
-  UserRound,
-} from 'lucide-react';
+import { Pencil, Settings, Share2, UserRound } from "lucide-react";
 
-import ProfileTabs from './ProfileTabs';
+import ProfileTabs from "./ProfileTabs";
 
 type OwnProfileProps = {
   username?: string;
@@ -21,30 +16,27 @@ type OwnProfileProps = {
 };
 
 export default function OwnProfile({
-  username = '@maryam.rz',
-  fullName = 'مریم رضایی',
+  username,
+  fullName,
   avatarUrl,
   postsCount = 0,
   followersCount = 0,
   followingCount = 0,
-  bio = 'هنوز بیویی ننوشته‌ای.',
+  bio = "هنوز بیویی ننوشته‌ای.",
   onEdit,
   onSettings,
   onShare,
 }: OwnProfileProps) {
-  const numberFormat = new Intl.NumberFormat('fa-IR');
+  const numberFormat = new Intl.NumberFormat("fa-IR");
 
   const stats = [
-    { label: 'پست', value: postsCount },
-    { label: 'دنبال‌کننده', value: followersCount },
-    { label: 'دنبال‌شده', value: followingCount },
+    { label: "پست", value: postsCount },
+    { label: "دنبال‌کننده", value: followersCount },
+    { label: "دنبال‌شده", value: followingCount },
   ];
 
   return (
-    <section
-      dir="rtl"
-      className="w-full max-w-[696px] bg-white text-[#1C1917]"
-    >
+    <section dir="rtl" className="w-full max-w-[696px] bg-white text-[#1C1917]">
       {/* Profile information */}
       <div className="flex h-[190px] flex-col gap-6">
         <div className="flex h-[126px] items-start gap-8">
@@ -71,9 +63,11 @@ export default function OwnProfile({
                 {username}
               </span>
 
-              <h2 className="text-[20px] font-bold leading-[30px]">
-                {fullName}
-              </h2>
+              {fullName && (
+                <h2 className="text-[20px] font-bold leading-[30px]">
+                  {fullName}
+                </h2>
+              )}
 
               <div className="flex items-center gap-6">
                 {stats.map((stat) => (
@@ -99,9 +93,7 @@ export default function OwnProfile({
         </div>
 
         {/* Bio */}
-        <p className="text-[14px] leading-6 text-[#78716C]">
-          {bio}
-        </p>
+        <p className="text-[14px] leading-6 text-[#78716C]">{bio}</p>
       </div>
 
       {/* Profile actions */}

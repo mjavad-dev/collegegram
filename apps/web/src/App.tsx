@@ -10,6 +10,7 @@ import HomePage from './pages/HomePage';
 import RegisterPage from './pages/RegisterPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import LoginOtpPage from './pages/LoginOtpPage';
+import OwnProfilePage from './pages/OwnProfilePage';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/register" element={guest(<RegisterPage />)} />
           <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
           <Route path="/home" element={protect(<HomePage />)} />
+          <Route path="/profile" element={protect(<OwnProfilePage />)} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </AuthProvider>
