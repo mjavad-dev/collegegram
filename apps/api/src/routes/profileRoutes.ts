@@ -10,6 +10,9 @@ import {
   updateProfile,
   type ProfilePatch,
 } from '../repositories/profileRepository.js';
+import { websiteSchema } from '../validators/profile.js';
+import { avatarUpload } from '../middleware/upload.js';
+import { changeAvatar } from '../services/profileService.js';
 
 const router = Router();
 
@@ -17,7 +20,7 @@ const updateProfileSchema = z
   .object({
     displayName: z.string().trim().min(1).max(50).optional(),
     bio: z.string().trim().max(150).optional(),
-    website: z.string().trim().max(255).optional(),
+    website: websiteSchema,
   })
   .strict();
 
@@ -65,6 +68,11 @@ router.get('/me', requireAuth, async (_req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+router.put('/me/avatar', requireAuth, avatarUpload, async (req, res) => {
+  const profile = await changeAvatar(Number(res.locals.userId), req.file);
+  return res.status(200).json({ profile });
 });
 
 

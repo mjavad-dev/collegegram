@@ -32,8 +32,9 @@ type ApiOptions = {
 };
 
 export async function api<T = unknown>(path: string, { method = 'GET', body }: ApiOptions = {}): Promise<T> {
+  const isForm = body instanceof FormData;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
   const token = tokenStorage.get();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -43,7 +44,7 @@ export async function api<T = unknown>(path: string, { method = 'GET', body }: A
     res = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'ارتباط با سرور برقرار نشد.');

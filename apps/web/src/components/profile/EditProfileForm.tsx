@@ -94,6 +94,12 @@ export function EditProfileForm({
     setSubmitError("");
 
     try {
+      if (selectedAvatar) {
+        const formData = new FormData();
+        formData.append("avatar", selectedAvatar);
+        await api("/profile/me/avatar", { method: "PUT", body: formData });
+      }
+
       const { profile } = await api<{
         profile: Profile;
       }>("/profile/me", {
