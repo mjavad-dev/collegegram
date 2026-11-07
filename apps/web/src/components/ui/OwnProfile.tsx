@@ -1,4 +1,5 @@
 import { Pencil, Settings, Share2, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
 
 import ProfileTabs from "./ProfileTabs";
 
@@ -16,6 +17,7 @@ type OwnProfileProps = {
   onEdit?: () => void;
   onSettings?: () => void;
   onShare?: () => void;
+  postsPanel?: ReactNode;
 };
 
 export default function OwnProfile({
@@ -29,6 +31,7 @@ export default function OwnProfile({
   onEdit,
   onSettings,
   onShare,
+  postsPanel,
 }: OwnProfileProps) {
   const numberFormat = new Intl.NumberFormat("fa-IR");
 
@@ -137,7 +140,7 @@ export default function OwnProfile({
 
       {/* Profile tabs */}
       <div className="mt-6">
-        <ProfileTabs />
+        <ProfileTabs postsPanel={postsPanel} />
       </div>
     </section>
   );
