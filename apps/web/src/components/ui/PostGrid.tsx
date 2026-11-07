@@ -4,8 +4,9 @@ import PostTile from './PostTile';
 import { fetchMyPosts, type PostTile as Tile } from '../../lib/posts';
 import { ApiError } from '../../lib/apiClient';
 import { messageFor } from '../../lib/errorMessages';
+import { useToast } from './Toast';
 
-const GRID = 'grid grid-cols-3 gap-[3px] sm:gap-[8px]';
+const GRID = '-mx-[16px] grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-[9px]';
 const PILL =
   'inline-flex h-[40px] cursor-pointer items-center justify-center rounded-full px-[24px] text-[13px] font-bold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60';
 
@@ -15,13 +16,15 @@ function SkeletonGrid({ count }: { count: number }) {
   return (
     <div className={GRID} aria-busy="true" aria-label="در حال بارگذاری">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="aspect-square bg-subtle sm:rounded-[8px]" />
+        <div key={i} className="aspect-square bg-subtle" />
       ))}
     </div>
   );
 }
 
 export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
+  const { showToast } = useToast();
+  const handleCreate = onCreate ?? (() => showToast('ساخت پست به‌زودی اضافه می‌شود.'));
   const [posts, setPosts] = useState<Tile[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -133,7 +136,7 @@ export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
         </span>
         <h2 className="text-input font-bold text-ink">هنوز پستی منتشر نشده</h2>
         <p className="text-sub text-muted">اولین پست را بساز؛ یک عکس از میز کار کافی است.</p>
-        <button type="button" onClick={onCreate} className={`${PILL} bg-primary text-on-primary`}>
+        <button type="button" onClick={handleCreate} className={`${PILL} bg-primary text-on-primary`}>
           ساخت اولین پست
         </button>
       </div>
@@ -149,7 +152,7 @@ export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
       </div>
 
       {loadingMore && (
-        <div className="pt-[3px] sm:pt-[8px]">
+        <div className="pt-[3px] sm:pt-[9px]">
           <SkeletonGrid count={3} />
         </div>
       )}

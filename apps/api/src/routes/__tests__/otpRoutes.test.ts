@@ -134,6 +134,10 @@ describe('POST /api/auth/otp/verify', () => {
       email: user.email,
       username: user.username,
       status: 'ACTIVE',
+      displayName: null,
+      avatarUrl: null,
+      bio: null,
+      website: null,
     });
   });
 

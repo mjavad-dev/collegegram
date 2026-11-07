@@ -5,7 +5,7 @@ export default function PostTile({ post }: { post: Tile }) {
     const src = safeImageSrc(post.coverUrl);
 
     return (
-        <div className="relative aspect-square select-none overflow-hidden bg-subtle sm:rounded-[8px]">
+        <div className="relative aspect-square select-none overflow-hidden bg-subtle">
             {src && (
                 <img
                     src={src}
