@@ -24,11 +24,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(nextUser);
   }
 
+  function updateUser(updatedUser: User) {
+  setUser(updatedUser);
+}
+
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => null);
     tokenStorage.clear();
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>{children}</AuthContext.Provider>;
 }

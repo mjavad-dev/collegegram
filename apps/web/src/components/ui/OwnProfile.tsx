@@ -5,6 +5,7 @@ import ProfileTabs from "./ProfileTabs";
 
 import { Modal } from "./Modal";
 import { EditProfileForm } from "../profile/EditProfileForm";
+import type { Profile } from "../../types/profile";
 
 type OwnProfileProps = {
   username?: string;
@@ -14,6 +15,7 @@ type OwnProfileProps = {
   followersCount?: number;
   followingCount?: number;
   bio?: string;
+  onProfileUpdate: (updatedProfile: Profile) => void;
   onEdit?: () => void;
   onSettings?: () => void;
   onShare?: () => void;
@@ -28,6 +30,7 @@ export default function OwnProfile({
   followersCount = 0,
   followingCount = 0,
   bio = "هنوز بیویی ننوشته‌ای.",
+  onProfileUpdate,
   onEdit,
   onSettings,
   onShare,
@@ -116,7 +119,12 @@ export default function OwnProfile({
             </button>
           }
           title="ویرایش پروفایل"
-          content={<EditProfileForm />}
+          content={(onClose) => (
+            <EditProfileForm
+              onClose={onClose}
+              onProfileUpdate={onProfileUpdate}
+            />
+          )}
         />
 
         <button

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,10 +6,20 @@ import { z } from "zod";
 import { Smile, User as UserIcon, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "../../context/auth";
+
 import TextField from "../ui/TextField";
 import Button from "../ui/Button";
 
+import { api, ApiError } from "../../lib/apiClient";
+import { useToast } from "../ui/Toast";
+import type { Profile } from "../../types/profile";
 const WEBSITE_REGEX = /^([a-z0-9-]+\.)+[a-z]{2,}$/i;
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+interface EditProfileFormProps {
+  onClose: () => void;
+  onProfileUpdate: (updatedProfile: Profile) => void;
+}
 
 const editProfileSchema = z.object({
   displayName: z
@@ -35,9 +45,16 @@ const editProfileSchema = z.object({
 
 type EditProfileFormValues = z.infer<typeof editProfileSchema>;
 
-export function EditProfileForm() {
-  const { user } = useAuth();
+export function EditProfileForm({
+  onClose,
+  onProfileUpdate,
+}: EditProfileFormProps) {
+  const { user, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   const form = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
@@ -55,31 +72,80 @@ export function EditProfileForm() {
     }
   }, [user, form.reset]);
 
+  useEffect(() => {
+    if (!selectedAvatar) {
+      setAvatarPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedAvatar);
+    setAvatarPreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [selectedAvatar]);
+
   async function onSubmit(values: EditProfileFormValues) {
-    // TODO: صدا زدن API ویرایش پروفایل
-    console.log(values);
+    console.log("onSubmit executed!", values);
+
+    if (!user) return;
+
+    setSubmitError("");
+
+    try {
+      const { profile } = await api<{
+        profile: Profile;
+      }>("/profile/me", {
+        method: "PATCH",
+        body: values,
+      });
+
+      updateUser({ ...user, ...profile });
+      onProfileUpdate(profile);
+      onClose();
+      showToast("پروفایل با موفقیت به‌روز شد.");
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError("ذخیره اطلاعات با مشکل مواجه شد. دوباره تلاش کن.");
+      }
+    }
   }
 
   const bioLength = form.watch("bio").length;
-
+  const { showToast } = useToast();
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit(onSubmit, (errors) =>
+        console.log("Form validation errors:", errors),
+      )}
       className="flex min-h-0 flex-1 flex-col"
     >
-      {/* بدنهٔ قابل اسکرول */}
+      {/* اسکرول */}
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto px-5 pb-2 pt-5">
         {/* avatar */}
         <div className="flex items-center gap-3 rounded-[14px] border border-[#EBE9E4] bg-[#F8F7F4] px-[14px] py-3">
           <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EFEDE8]">
-            {user?.avatarUrl ? (
+            {avatarPreview ? (
+              <img
+                src={avatarPreview}
+                alt="پیش‌نمایش عکس پروفایل"
+                className="size-full object-cover"
+              />
+            ) : user?.avatarUrl ? (
               <img
                 src={user.avatarUrl}
                 alt=""
                 className="size-full object-cover"
               />
             ) : (
-              <UserIcon size={24} className="text-[#78716C]" aria-hidden="true" />
+              <UserIcon
+                size={24}
+                className="text-[#78716C]"
+                aria-hidden="true"
+              />
             )}
           </div>
 
@@ -104,8 +170,34 @@ export function EditProfileForm() {
             type="file"
             accept="image/*"
             className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+
+              if (!file) return;
+
+              if (!file.type.startsWith("image/")) {
+                setAvatarError("لطفاً یک فایل تصویری انتخاب کن.");
+                event.target.value = "";
+                return;
+              }
+
+              if (file.size > MAX_AVATAR_SIZE) {
+                setAvatarError("حجم عکس نباید بیشتر از ۵ مگابایت باشد.");
+                event.target.value = "";
+                return;
+              }
+
+              setAvatarError("");
+              setSelectedAvatar(file);
+            }}
           />
+          {/*اعتبار سنجی حجم عکس */}
         </div>
+        {avatarError && (
+          <p role="alert" className="text-xs text-error">
+            {avatarError}
+          </p>
+        )}
 
         <TextField
           label="نام نمایشی"
@@ -114,7 +206,6 @@ export function EditProfileForm() {
           error={form.formState.errors.displayName?.message}
         />
 
-        {/* نام کاربری: کل گروه شفافیت ۰.۵۵ دارد (لیبل + فیلد + راهنما) */}
         <div className="flex flex-col gap-2 opacity-[0.55]">
           <TextField
             label="نام کاربری"
@@ -127,14 +218,17 @@ export function EditProfileForm() {
           </p>
         </div>
 
-        {/* bio */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="bio" className="text-[13px] font-semibold leading-5 text-[#1C1917]">
+            <label
+              htmlFor="bio"
+              className="text-[13px] font-semibold leading-5 text-[#1C1917]"
+            >
               بیو
             </label>
             <span className="text-xs leading-[18px] text-[#78716C]">
-              {bioLength.toLocaleString("fa-IR")} از {(150).toLocaleString("fa-IR")}
+              {bioLength.toLocaleString("fa-IR")} از{" "}
+              {(150).toLocaleString("fa-IR")}
             </span>
           </div>
 
@@ -164,14 +258,22 @@ export function EditProfileForm() {
         />
       </div>
 
+      {submitError && (
+        <p role="alert" className="text-sm text-red-600">
+          {submitError}
+        </p>
+      )}
       {/* footer */}
       <div className="flex shrink-0 items-center gap-2 border-t border-[#EBE9E4] px-5 pb-[max(28px,env(safe-area-inset-bottom))] pt-[14px] md:pb-4">
         <Button
           type="submit"
           variant="primary"
           className="!w-auto flex-1 px-6 md:min-w-[130px] md:flex-none"
+          disabled={form.formState.isSubmitting}
         >
-          ذخیرهٔ تغییرات
+          {form.formState.isSubmitting
+            ? "در حال ذخیره..."
+            : "ذخیرهٔ تغییرات"}{" "}
         </Button>
 
         <Dialog.Close asChild>
