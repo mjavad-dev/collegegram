@@ -9,10 +9,21 @@ import otpRoutes from './routes/otpRoutes.js';
 import registerRoutes from './routes/registerRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import { UPLOAD_ROOT } from './services/storageService.js';
 
 const app = express();
 
 app.use(express.json());
+
+app.use(
+  '/uploads',
+  express.static(UPLOAD_ROOT, {
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '7d',
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  }),
+);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

@@ -22,3 +22,35 @@ export const listPostsQuerySchema = z.object({
 });
 
 export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;
+const formBoolean = z
+  .enum(['true', 'false'], { message: 'مقدار باید true یا false باشد.' })
+  .optional()
+  .transform((value) => value === 'true');
+
+const tagList = z
+  .preprocess(
+    (value) => {
+      const raw = Array.isArray(value) ? value.join(',') : typeof value === 'string' ? value : '';
+      return raw
+        .split(/[,\s]+/)
+        .map((tag) => tag.replace(/^#+/, '').trim())
+        .filter((tag) => tag.length > 0);
+    },
+    z
+      .array(z.string().max(50, { message: 'هر تگ حداکثر ۵۰ کاراکتر باشد.' }))
+      .max(30, { message: 'حداکثر ۳۰ تگ می‌توانی بگذاری.' }),
+  );
+
+export const createPostSchema = z.object({
+  caption: z
+    .string()
+    .trim()
+    .max(2200, { message: 'کپشن حداکثر ۲۲۰۰ کاراکتر باشد.' })
+    .optional()
+    .transform((value) => (value ? value : null)),
+  tags: tagList,
+  closeFriendsOnly: formBoolean,
+  commentsDisabled: formBoolean,
+});
+
+export type CreatePostInput = z.infer<typeof createPostSchema>;
