@@ -32,7 +32,7 @@ app.get('/api/protected', requireAuth, (_req, res) => {
     userId: res.locals.userId,
   });
 });
-app.use('/api/profile', profileRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
