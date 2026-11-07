@@ -8,7 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import otpRoutes from './routes/otpRoutes.js';
 import registerRoutes from './routes/registerRoutes.js';
 import postRoutes from './routes/postRoutes.js';
-
+import profileRoutes from './routes/profileRoutes.js';
 
 const app = express();
 
@@ -31,7 +31,7 @@ app.get('/api/protected', requireAuth, (_req, res) => {
     userId: res.locals.userId,
   });
 });
-
+app.use('/api/profile', profileRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
