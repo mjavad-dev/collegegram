@@ -6,11 +6,20 @@ import { z } from "zod";
 import { Smile, User as UserIcon, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "../../context/auth";
+import type { User } from "../../context/auth";
 import TextField from "../ui/TextField";
 import Button from "../ui/Button";
 
+import { api } from "../../lib/apiClient";
+import { useToast } from "../ui/Toast";
+
+
 const WEBSITE_REGEX = /^([a-z0-9-]+\.)+[a-z]{2,}$/i;
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+interface EditProfileFormProps {
+  onClose: () => void;
+}
 
 const editProfileSchema = z.object({
   displayName: z
@@ -36,8 +45,8 @@ const editProfileSchema = z.object({
 
 type EditProfileFormValues = z.infer<typeof editProfileSchema>;
 
-export function EditProfileForm() {
-  const { user } = useAuth();
+export function EditProfileForm({ onClose }: EditProfileFormProps) {
+  const { user, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -74,15 +83,32 @@ export function EditProfileForm() {
   }, [selectedAvatar]);
 
   async function onSubmit(values: EditProfileFormValues) {
-    // TODO: صدا زدن API ویرایش پروفایل
-    console.log(values);
+    console.log("onSubmit executed!", values);
+
+    if (!user) return;
+
+    const { profile } = await api<{
+      profile: Pick<
+        User,
+        "id" | "username" | "displayName" | "avatarUrl" | "bio" | "website"
+      >;
+    }>("/profile/me", {
+      method: "PATCH",
+      body: values,
+    });
+    console.log("API response:", profile);
+    updateUser({ ...user, ...profile });
+    onClose();
+    showToast("پروفایل با موفقیت به‌روز شد.");
   }
 
   const bioLength = form.watch("bio").length;
-
+const { showToast } = useToast();
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit(onSubmit, (errors) =>
+        console.log("Form validation errors:", errors),
+      )}
       className="flex min-h-0 flex-1 flex-col"
     >
       {/* اسکرول */}

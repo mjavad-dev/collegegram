@@ -113,7 +113,7 @@ export default function OwnProfile({
             </button>
           }
           title="ویرایش پروفایل"
-          content={<EditProfileForm />}
+          content={(onClose) => <EditProfileForm onClose={onClose} />}
         />
 
         <button

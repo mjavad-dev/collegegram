@@ -20,6 +20,7 @@ app.use('/api/auth', otpRoutes);
 app.use('/api/auth', registerRoutes);
 
 app.use('/api', postRoutes);
+app.use('/api/profile', profileRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });

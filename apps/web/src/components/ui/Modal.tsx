@@ -1,11 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
+import { useState } from "react";
 
 interface ModalProps {
   trigger: ReactNode;
   title?: string;
-  content: ReactNode;
+  content: ReactNode | ((onClose: () => void) => ReactNode);
 }
 
 /* <Modal
@@ -15,8 +16,9 @@ interface ModalProps {
 /> استفاده*/
 
 export function Modal({ trigger, title, content }: ModalProps) {
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
@@ -34,8 +36,8 @@ export function Modal({ trigger, title, content }: ModalProps) {
           "
         >
           <div className="flex h-3 w-full shrink-0 items-start justify-center pt-2 md:hidden">
-  <div className="h-1 w-9 rounded-full bg-[#E6E2DC]" />
-</div>
+            <div className="h-1 w-9 rounded-full bg-[#E6E2DC]" />
+          </div>
           <div className="flex shrink-0 items-center justify-between border-b border-[#EBE9E4] px-5 py-[18px]">
             <div className="flex flex-col gap-0.5">
               <Dialog.Title className="text-base font-bold text-[#1C1917]">
@@ -57,8 +59,9 @@ export function Modal({ trigger, title, content }: ModalProps) {
               </button>
             </Dialog.Close>
           </div>
-          {content}
-
+          {typeof content === "function"
+            ? content(() => setOpen(false))
+            : content}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
