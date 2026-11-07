@@ -10,9 +10,8 @@ import type { User } from "../../context/auth";
 import TextField from "../ui/TextField";
 import Button from "../ui/Button";
 
-import { api } from "../../lib/apiClient";
+import { api, ApiError } from "../../lib/apiClient";
 import { useToast } from "../ui/Toast";
-
 
 const WEBSITE_REGEX = /^([a-z0-9-]+\.)+[a-z]{2,}$/i;
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
@@ -51,6 +50,7 @@ export function EditProfileForm({ onClose }: EditProfileFormProps) {
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   const form = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
@@ -87,23 +87,33 @@ export function EditProfileForm({ onClose }: EditProfileFormProps) {
 
     if (!user) return;
 
-    const { profile } = await api<{
-      profile: Pick<
-        User,
-        "id" | "username" | "displayName" | "avatarUrl" | "bio" | "website"
-      >;
-    }>("/profile/me", {
-      method: "PATCH",
-      body: values,
-    });
-    console.log("API response:", profile);
-    updateUser({ ...user, ...profile });
-    onClose();
-    showToast("پروفایل با موفقیت به‌روز شد.");
+    setSubmitError("");
+
+    try {
+      const { profile } = await api<{
+        profile: Pick<
+          User,
+          "id" | "username" | "displayName" | "avatarUrl" | "bio" | "website"
+        >;
+      }>("/profile/me", {
+        method: "PATCH",
+        body: values,
+      });
+
+      updateUser({ ...user, ...profile });
+      onClose();
+      showToast("پروفایل با موفقیت به‌روز شد.");
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError("ذخیره اطلاعات با مشکل مواجه شد. دوباره تلاش کن.");
+      }
+    }
   }
 
   const bioLength = form.watch("bio").length;
-const { showToast } = useToast();
+  const { showToast } = useToast();
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit, (errors) =>
@@ -246,14 +256,22 @@ const { showToast } = useToast();
         />
       </div>
 
+      {submitError && (
+        <p role="alert" className="text-sm text-red-600">
+          {submitError}
+        </p>
+      )}
       {/* footer */}
       <div className="flex shrink-0 items-center gap-2 border-t border-[#EBE9E4] px-5 pb-[max(28px,env(safe-area-inset-bottom))] pt-[14px] md:pb-4">
         <Button
           type="submit"
           variant="primary"
           className="!w-auto flex-1 px-6 md:min-w-[130px] md:flex-none"
+          disabled={form.formState.isSubmitting}
         >
-          ذخیرهٔ تغییرات
+          {form.formState.isSubmitting
+            ? "در حال ذخیره..."
+            : "ذخیرهٔ تغییرات"}{" "}
         </Button>
 
         <Dialog.Close asChild>
