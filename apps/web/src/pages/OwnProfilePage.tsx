@@ -103,6 +103,7 @@ import AppShell from '../components/layout/AppShell';
 import OwnProfile from '../components/ui/OwnProfile';
 import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 import { api } from '../lib/apiClient';
+import PostGrid from '../components/ui/PostGrid';
 
 export type Profile = {
   id: number;
@@ -165,6 +166,7 @@ export default function OwnProfilePage() {
           bio={profile.bio ?? undefined}
           postsCount={profile.postsCount}
           onProfileUpdate={handleProfileUpdate}
+          postsPanel={<PostGrid />}
         />
       ) : null}
     </AppShell>
