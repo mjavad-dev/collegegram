@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
+import type { ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import {
   Bell,
   Compass,
@@ -9,31 +9,63 @@ import {
   Plus,
   Search,
   User,
+  UserRound,
   type LucideIcon,
-} from "lucide-react";
-import { useAuth } from "../../context/auth";
-import logo from "../../assets/logo.png";
-import avatar from "../../assets/avatar.png";
+} from 'lucide-react';
+import { useAuth } from '../../context/auth';
+import { useToast } from '../ui/Toast';
+import { safeImageSrc } from '../../lib/posts';
+import logo from '../../assets/logo.png';
 
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
-  { label: "خانه", icon: House, to: "/home" },
-  { label: "جست‌وجو", icon: Search },
-  { label: "کاوش", icon: Compass },
-  { label: "پیام‌ها", icon: MessageCircle },
-  { label: "اعلان‌ها", icon: Bell },
-  { label: "پروفایل", icon: User, to: "/profile" },
+  { label: 'خانه', icon: House, to: '/home' },
+  { label: 'جست‌وجو', icon: Search },
+  { label: 'کاوش', icon: Compass },
+  { label: 'پیام‌ها', icon: MessageCircle },
+  { label: 'اعلان‌ها', icon: Bell },
+  { label: 'پروفایل', icon: User, to: '/profile' },
 ];
 
-const glass = "border border-white/70 bg-white/60 backdrop-blur-[32px]";
+const CREATE_SOON = 'ساخت پست به‌زودی اضافه می‌شود.';
+
+const glass = 'border border-white/70 bg-white/60 backdrop-blur-[32px]';
+
+function useIsActive() {
+  const { pathname } = useLocation();
+  return (to?: string) => Boolean(to) && (pathname === to || pathname.startsWith(`${to}/`));
+}
+
+function UserAvatar({ size, className = '' }: { size: number; className?: string }) {
+  const { user } = useAuth();
+  const src = safeImageSrc(user?.avatarUrl ?? null);
+
+  return src ? (
+    <img
+      src={src}
+      alt=""
+      style={{ width: size, height: size }}
+      className={`shrink-0 rounded-full object-cover ${className}`}
+    />
+  ) : (
+    <span
+      style={{ width: size, height: size }}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-subtle text-muted ${className}`}
+    >
+      <UserRound size={Math.round(size * 0.55)} strokeWidth={1.75} />
+    </span>
+  );
+}
 
 function NavRail() {
   const { user, logout } = useAuth();
+  const { showToast } = useToast();
+  const isActive = useIsActive();
 
   return (
     <aside
-      className={`fixed top-1/2 right-[24px] hidden h-[730px] max-h-[calc(100vh-48px)] w-[244px] -translate-y-1/2 flex-col rounded-[32px] p-[12px] shadow-[0_18px_56px_rgba(45,28,18,0.16)] lg:flex ${glass}`}
+      className={`fixed top-1/2 right-[24px] z-30 hidden h-[730px] max-h-[calc(100vh-48px)] w-[244px] -translate-y-1/2 flex-col rounded-[32px] p-[12px] shadow-[0_18px_56px_rgba(45,28,18,0.16)] lg:flex ${glass}`}
     >
       <div className="flex h-[52px] items-center gap-[10px] px-[16px]">
         <img src={logo} alt="" className="h-[22px] w-[36px] object-cover" />
@@ -41,39 +73,25 @@ function NavRail() {
       </div>
       <hr className="my-[4px] border-outline-variant" />
 
-      <nav className="mt-[12px] flex flex-col gap-[4px]">
+      <nav aria-label="منوی اصلی" className="mt-[12px] flex flex-col gap-[4px]">
         {navItems.map(({ label, icon: Icon, to }) => {
-          const active = to === "/home";
-          const classes = `flex h-[52px] items-center gap-[14px] rounded-full px-[16px] text-[14px] leading-[20px] font-semibold ${
-            active
-              ? "bg-active text-on-active"
-              : "text-muted hover:bg-surface-container/60"
+          const active = isActive(to);
+          const classes = `flex h-[52px] items-center gap-[14px] rounded-full px-[16px] text-[14px] leading-[20px] font-semibold transition-colors ${
+            active ? 'bg-active text-on-active' : 'text-muted hover:bg-surface-container/60 hover:text-ink'
           }`;
           const content = (
             <>
-              <Icon
-                size={22}
-                strokeWidth={1.75}
-                className={active ? "text-primary" : ""}
-              />
+              <Icon size={22} strokeWidth={1.75} className={active ? 'text-primary' : ''} />
               {label}
             </>
           );
+
           return to ? (
-            <Link
-              key={label}
-              to={to}
-              aria-current={active ? "page" : undefined}
-              className={classes}
-            >
+            <Link key={label} to={to} aria-current={active ? 'page' : undefined} className={classes}>
               {content}
             </Link>
           ) : (
-            <button
-              key={label}
-              type="button"
-              className={`${classes} cursor-pointer`}
-            >
+            <button key={label} type="button" className={`${classes} cursor-pointer`}>
               {content}
             </button>
           );
@@ -84,22 +102,15 @@ function NavRail() {
       <hr className="my-[4px] border-outline-variant" />
 
       <div className="flex h-[48px] items-center gap-[12px] px-[16px]">
-        <img
-          src={avatar}
-          alt=""
-          className="size-[36px] shrink-0 rounded-full border-2 border-outline object-cover"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
+        <UserAvatar size={36} className="border-2 border-outline" />
+        <Link to="/profile" aria-label="رفتن به پروفایل" className="flex min-w-0 flex-1 flex-col gap-[2px]">
           <span className="truncate text-[13px] leading-[17px] font-semibold text-ink">
-            {user?.username}
+            {user?.displayName || user?.username}
           </span>
-          <span
-            dir="ltr"
-            className="truncate text-right text-[11px] leading-[15px] text-muted"
-          >
-            {user?.email}
+          <span dir="ltr" className="truncate text-right text-[11px] leading-[15px] text-muted">
+            @{user?.username}
           </span>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={logout}
@@ -113,7 +124,8 @@ function NavRail() {
 
       <button
         type="button"
-        className="mt-[4px] flex h-[46px] cursor-pointer items-center justify-center gap-[8px] rounded-full bg-primary text-[14px] leading-[20px] font-bold text-on-primary"
+        onClick={() => showToast(CREATE_SOON)}
+        className="mt-[4px] flex h-[46px] cursor-pointer items-center justify-center gap-[8px] rounded-full bg-primary text-[14px] leading-[20px] font-bold text-on-primary transition-opacity hover:opacity-90"
       >
         <Plus size={18} strokeWidth={2} />
         ساخت
@@ -122,53 +134,64 @@ function NavRail() {
   );
 }
 
-function MobileTabBar() {
+function MobileTopBar() {
   return (
-    <nav
-      className={`fixed right-[12px] bottom-[12px] left-[12px] flex h-[64px] items-center gap-[8px] rounded-full p-[8px] shadow-[0_18px_48px_rgba(45,28,18,0.16)] lg:hidden ${glass}`}
-    >
-      <Link
-        to="/home"
-        aria-label="خانه"
-        aria-current="page"
-        className="flex h-[48px] flex-1 items-center justify-center rounded-full bg-active text-primary"
-      >
-        <House size={23} strokeWidth={1.75} />
+    <header className="sticky top-0 z-30 flex h-[56px] items-center justify-between border-b border-outline-variant bg-surface/95 px-[16px] backdrop-blur-[12px] lg:hidden">
+      <Link to="/profile" className="flex items-center gap-[8px]">
+        <img src={logo} alt="" className="h-[22px] w-[36px] object-cover" />
+        <span className="text-brand font-extrabold text-ink">کالج‌گرام</span>
       </Link>
       <button
         type="button"
-        aria-label="کاوش"
-        className="flex h-[48px] flex-1 cursor-pointer items-center justify-center text-muted"
+        aria-label="اعلان‌ها"
+        className="flex size-[40px] cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-container/60"
       >
+        <Bell size={22} strokeWidth={1.75} />
+      </button>
+    </header>
+  );
+}
+
+function MobileDock() {
+  const { showToast } = useToast();
+  const isActive = useIsActive();
+
+  const tab = (active: boolean) =>
+    `flex h-[48px] flex-1 cursor-pointer items-center justify-center rounded-full transition-colors ${
+      active ? 'bg-active text-primary' : 'text-muted hover:text-ink'
+    }`;
+
+  return (
+    <nav
+      aria-label="منوی اصلی"
+      className={`fixed right-[12px] bottom-[12px] left-[12px] z-30 flex h-[56px] items-center gap-[4px] rounded-full px-[4px] shadow-[0_18px_48px_rgba(45,28,18,0.16)] lg:hidden ${glass}`}
+    >
+      <Link to="/home" aria-label="خانه" aria-current={isActive('/home') ? 'page' : undefined} className={tab(isActive('/home'))}>
+        <House size={23} strokeWidth={1.75} />
+      </Link>
+      <button type="button" aria-label="کاوش" className={tab(false)}>
         <Compass size={23} strokeWidth={1.75} />
       </button>
       <span className="flex flex-1 justify-center">
         <button
           type="button"
           aria-label="ساخت"
-          className="flex size-[48px] cursor-pointer items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_8px_20px_rgba(185,68,24,0.32)]"
+          onClick={() => showToast(CREATE_SOON)}
+          className="flex size-[44px] cursor-pointer items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_8px_20px_rgba(185,68,24,0.32)]"
         >
           <Plus size={22} strokeWidth={2} />
         </button>
       </span>
-      <button
-        type="button"
-        aria-label="اعلان‌ها"
-        className="relative flex h-[48px] flex-1 cursor-pointer items-center justify-center text-muted"
-      >
-        <Bell size={23} strokeWidth={1.75} />
-        <span className="absolute top-[9px] right-[calc(50%-14px)] size-[8px] rounded-full bg-error" />
+      <button type="button" aria-label="پیام‌ها" className={tab(false)}>
+        <MessageCircle size={23} strokeWidth={1.75} />
       </button>
       <Link
         to="/profile"
         aria-label="پروفایل"
-        className="flex h-[48px] flex-1 cursor-pointer items-center justify-center"
+        aria-current={isActive('/profile') ? 'page' : undefined}
+        className={tab(isActive('/profile'))}
       >
-        <img
-          src={avatar}
-          alt=""
-          className="size-[28px] rounded-full border-2 border-white/70 object-cover"
-        />
+        <User size={23} strokeWidth={1.75} />
       </Link>
     </nav>
   );
@@ -176,12 +199,13 @@ function MobileTabBar() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-page">
+    <div className="min-h-screen bg-surface">
+      <MobileTopBar />
       <NavRail />
-      <main className="px-[16px] pt-[24px] pb-[100px] lg:pr-[292px] lg:pb-[24px]">
-        {children}
+      <main className="px-[16px] pt-[16px] pb-[96px] lg:pt-[56px] lg:pr-[292px] lg:pb-[40px] xl:pr-[16px]">
+        <div className="mx-auto w-full max-w-[696px]">{children}</div>
       </main>
-      <MobileTabBar />
+      <MobileDock />
     </div>
   );
 }

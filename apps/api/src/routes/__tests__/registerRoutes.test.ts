@@ -86,6 +86,10 @@ describe('POST /api/auth/register', () => {
       email: body.email,
       username: body.username,
       status: 'PENDING',
+      displayName: null,
+      avatarUrl: null,
+      bio: null,
+      website: null,
     });
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
   });
@@ -249,6 +253,10 @@ describe('POST /api/auth/verify-email', () => {
       email: u.email,
       username: u.username,
       status: 'ACTIVE',
+      displayName: null,
+      avatarUrl: null,
+      bio: null,
+      website: null,
     });
     const [row] = await findRows(u.email);
     expect(row?.status).toBe('ACTIVE');

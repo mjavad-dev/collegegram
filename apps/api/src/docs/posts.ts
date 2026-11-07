@@ -36,6 +36,15 @@ export const postSchemas = {
       url: { type: 'string', example: '/uploads/posts/2f1c9a7e-3b4d-4c8a-9f0e-1a2b3c4d5e6f.webp' },
     },
   },
+  PostTile: {
+    type: 'object',
+    required: ['id', 'coverUrl', 'mediaCount'],
+    properties: {
+      id: { type: 'integer', example: 42 },
+      coverUrl: { type: 'string', nullable: true, example: '/uploads/posts/2f1c9a7e-3b4d-4c8a-9f0e-1a2b3c4d5e6f.webp' },
+      mediaCount: { type: 'integer', minimum: 1, example: 3 },
+    },
+  },
   Post: {
     type: 'object',
     required: ['id', 'caption', 'closeFriendsOnly', 'commentsDisabled', 'createdAt', 'media', 'tags'],
@@ -52,6 +61,37 @@ export const postSchemas = {
 };
 
 export const postPaths = {
+  '/me/posts': {
+    get: {
+      tags: ['Posts'],
+      summary: "List the signed-in user's posts for the profile grid",
+      description: 'Newest first. Use offset to load the next page while hasMore is true.',
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 12 } },
+        { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+      ],
+      responses: {
+        200: {
+          description: 'One page of posts',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['posts', 'hasMore'],
+                properties: {
+                  posts: { type: 'array', items: { $ref: '#/components/schemas/PostTile' } },
+                  hasMore: { type: 'boolean', example: false },
+                },
+              },
+            },
+          },
+        },
+        400: errorResponse('Invalid limit or offset', 'VALIDATION_ERROR', 'ورودی‌ها معتبر نیستند.'),
+        401: errorResponse('Missing or invalid token', 'UNAUTHENTICATED', 'ابتدا وارد شوید.'),
+      },
+    },
+  },
   '/posts': {
     post: {
       tags: ['Posts'],

@@ -9,19 +9,13 @@ import * as postService from '../services/postService.js';
 
 const router = Router();
 
-router.get(
-  '/me/posts',
-  requireAuth,
-  async (req: Request, res: Response) => {
-    const { limit, offset } = validate(listPostsQuerySchema, req.query);
+router.get('/me/posts', requireAuth, async (req: Request, res: Response) => {
+  const { limit, offset } = validate(listPostsQuerySchema, req.query);
 
-    const userId = res.locals.userId as number;
+  const result = await postService.listMyPosts(Number(res.locals.userId), { limit, offset });
 
-    const result = await postService.listMyPosts(Number(res.locals.userId), {limit, offset});
-
-    return res.status(200).json(result);
-  },
-);
+  return res.status(200).json(result);
+});
 
 router.post('/posts', requireAuth, postMediaUpload, async (req: Request, res: Response) => {
   const input = validate(createPostSchema, req.body);

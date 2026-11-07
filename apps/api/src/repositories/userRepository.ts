@@ -2,7 +2,16 @@ import { eq, sql } from 'drizzle-orm';
 import { db, type DbOrTx } from '../db/index.js';
 import { users, type NewUser, type User } from '../db/schema.js';
 
-export type PublicUser = { id: number; email: string; username: string; status: User["status"]; };
+export type PublicUser = {
+  id: number;
+  email: string;
+  username: string;
+  status: User["status"];
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  website: string | null;
+};
 
 export function toPublicUser(u: User): PublicUser {
   return {
@@ -10,6 +19,10 @@ export function toPublicUser(u: User): PublicUser {
     email: u.email,
     username: u.username,
     status: u.status,
+    displayName: u.displayName,
+    avatarUrl: u.avatarUrl,
+    bio: u.bio,
+    website: u.website,
   };
 }
 
