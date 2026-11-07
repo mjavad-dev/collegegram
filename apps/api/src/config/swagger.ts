@@ -1,5 +1,6 @@
 
 import swaggerJsdoc from 'swagger-jsdoc';
+import { postPaths, postSchemas } from '../docs/posts.js';
 
 const options: swaggerJsdoc.Options = {
   definition: {
@@ -18,7 +19,14 @@ const options: swaggerJsdoc.Options = {
       },
     ],
 
+    paths: {
+      ...postPaths,
+    },
+
     components: {
+      schemas: {
+        ...postSchemas,
+      },
       securitySchemes: {
         bearerAuth: {
           type: 'http',
