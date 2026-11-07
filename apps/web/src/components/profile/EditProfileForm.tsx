@@ -6,18 +6,19 @@ import { z } from "zod";
 import { Smile, User as UserIcon, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "../../context/auth";
-import type { User } from "../../context/auth";
+
 import TextField from "../ui/TextField";
 import Button from "../ui/Button";
 
 import { api, ApiError } from "../../lib/apiClient";
 import { useToast } from "../ui/Toast";
-
+import type { Profile } from "../../types/profile";
 const WEBSITE_REGEX = /^([a-z0-9-]+\.)+[a-z]{2,}$/i;
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
 interface EditProfileFormProps {
   onClose: () => void;
+  onProfileUpdate: (updatedProfile: Profile) => void;
 }
 
 const editProfileSchema = z.object({
@@ -44,7 +45,10 @@ const editProfileSchema = z.object({
 
 type EditProfileFormValues = z.infer<typeof editProfileSchema>;
 
-export function EditProfileForm({ onClose }: EditProfileFormProps) {
+export function EditProfileForm({
+  onClose,
+  onProfileUpdate,
+}: EditProfileFormProps) {
   const { user, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
@@ -91,16 +95,14 @@ export function EditProfileForm({ onClose }: EditProfileFormProps) {
 
     try {
       const { profile } = await api<{
-        profile: Pick<
-          User,
-          "id" | "username" | "displayName" | "avatarUrl" | "bio" | "website"
-        >;
+        profile: Profile;
       }>("/profile/me", {
         method: "PATCH",
         body: values,
       });
 
       updateUser({ ...user, ...profile });
+      onProfileUpdate(profile);
       onClose();
       showToast("پروفایل با موفقیت به‌روز شد.");
     } catch (error) {
