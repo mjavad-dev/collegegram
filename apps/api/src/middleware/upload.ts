@@ -7,6 +7,7 @@ export const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 export const POST_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const POST_MAX_FILES = 10;
 
+
 const imagesOnly: multer.Options['fileFilter'] = (_req, file, cb) => {
   if (IMAGE_TYPES.includes(file.mimetype)) {
     cb(null, true);
