@@ -7,12 +7,10 @@ import { validateBody } from "../middleware/validate.js";
 import { AppError } from '../middleware/errors.js';
 import {
   getProfileById,
-  updateProfile,
-  type ProfilePatch,
 } from '../repositories/profileRepository.js';
 import { websiteSchema } from '../validators/profile.js';
 import { avatarUpload } from '../middleware/upload.js';
-import { changeAvatar } from '../services/profileService.js';
+import { changeAvatar, updateMyProfile } from '../services/profileService.js';
 
 const router = Router();
 
@@ -21,6 +19,7 @@ const updateProfileSchema = z
     displayName: z.string().trim().min(1).max(50).optional(),
     bio: z.string().trim().max(150).optional(),
     website: websiteSchema,
+    isPrivate: z.boolean().optional()
   })
   .strict();
 
@@ -32,7 +31,7 @@ router.patch(
     try {
       const userId = Number(res.locals.userId);
 
-      const profile = await updateProfile(userId, req.body);
+      const profile = await updateMyProfile(userId, req.body);
 
       if (!profile) {
         return res.status(404).json({
