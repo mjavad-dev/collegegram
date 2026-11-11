@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Smile, User as UserIcon, Link as LinkIcon } from "lucide-react";
+import { Smile, User as UserIcon, Link as LinkIcon, Lock } from "lucide-react";
 
 import { useAuth } from "../../context/auth";
 
@@ -41,6 +41,7 @@ const editProfileSchema = z.object({
           : `https://${value}`;
       return z.url({ hostname: WEBSITE_REGEX }).safeParse(url).success;
     }, "نشانی معتبر نیست؛ مثلاً collegegram.ir/name"),
+  isPrivate: z.boolean(),
 });
 
 type EditProfileFormValues = z.infer<typeof editProfileSchema>;
@@ -59,7 +60,7 @@ export function EditProfileForm({
   const form = useForm<EditProfileFormValues>({
     resolver: zodResolver(editProfileSchema),
     mode: "onBlur",
-    defaultValues: { displayName: "", bio: "", website: "" },
+    defaultValues: { displayName: "", bio: "", website: "", isPrivate: false },
   });
 
   useEffect(() => {
@@ -68,6 +69,7 @@ export function EditProfileForm({
         displayName: user.displayName ?? "",
         bio: user.bio ?? "",
         website: user.website ?? "",
+        isPrivate: user.isPrivate ?? false,
       });
     }
   }, [user, form.reset]);
@@ -204,6 +206,51 @@ export function EditProfileForm({
             {avatarError}
           </p>
         )}
+
+        <Controller
+          control={form.control}
+          name="isPrivate"
+          render={({ field }) => (
+            <div className="flex items-center gap-3 rounded-[14px] border border-[#EBE9E4] bg-[#F8F7F4] px-[14px] py-3">
+              <Lock
+                size={20}
+                className="shrink-0 text-[#78716C]"
+                aria-hidden="true"
+              />
+
+              <div className="flex flex-col gap-0.5">
+                <span
+                  id="private-label"
+                  className="text-sm font-bold leading-[22px] text-[#1C1917]"
+                >
+                  پروفایل خصوصی
+                </span>
+                <span
+                  id="private-desc"
+                  className="text-xs leading-[18px] text-[#57534E]"
+                >
+                  فقط دنبال‌کنندگانی که تأیید می‌کنی پست‌هایت را می‌بینند.
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={field.value}
+                onClick={() => field.onChange(!field.value)}
+                className={`ms-auto relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D43A0C] focus-visible:ring-offset-2 ${
+                  field.value ? "bg-[#D43A0C]" : "bg-[#D6D3CD]"
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                    field.value ? "end-0.5" : "start-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+        />
 
         <TextField
           label="نام نمایشی"

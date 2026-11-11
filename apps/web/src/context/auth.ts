@@ -10,6 +10,7 @@ export type User = {
   bio: string | null;
   website: string | null;
   avatarUrl: string | null;
+  isPrivate: boolean
 };
 
 export type AuthContextValue = {
