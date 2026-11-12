@@ -10,6 +10,8 @@ import registerRoutes from './routes/registerRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import { UPLOAD_ROOT } from './services/storageService.js';
+import closeFriendRoutes from './routes/closeFriendRoutes.js';
+
 
 const app = express();
 
@@ -32,6 +34,8 @@ app.use('/api/auth', registerRoutes);
 
 app.use('/api', postRoutes);
 app.use('/api/profile', profileRoutes);
+
+app.use('/api/close-friends', closeFriendRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
