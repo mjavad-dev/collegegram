@@ -2,6 +2,7 @@
 import swaggerJsdoc from 'swagger-jsdoc';
 import { postPaths, postSchemas } from '../docs/posts.js';
 import { profilePaths, profileSchemas } from '../docs/profile.js';
+import { userPaths, userSchemas } from '../docs/users.js';
 
 const options: swaggerJsdoc.Options = {
   definition: {
@@ -23,12 +24,14 @@ const options: swaggerJsdoc.Options = {
     paths: {
       ...postPaths,
       ...profilePaths,
+      ...userPaths,
     },
 
     components: {
       schemas: {
         ...postSchemas,
         ...profileSchemas,
+        ...userSchemas,
       },
       securitySchemes: {
         bearerAuth: {

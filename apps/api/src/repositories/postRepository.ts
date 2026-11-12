@@ -1,5 +1,5 @@
 
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { postMedia, postTags, posts, tags, type Post, type PostMedia,
 } from '../db/schema.js';
@@ -152,9 +152,11 @@ export async function findPostsByUser(
   {
     limit,
     offset,
+    includeCloseFriends = true,
   }: {
     limit: number;
     offset: number;
+    includeCloseFriends?: boolean;
   },
 ): Promise<PostWithMedia[]> {
   assertPositiveId(userId, 'userId');
@@ -163,7 +165,12 @@ export async function findPostsByUser(
   const rows = await db
     .select()
     .from(posts)
-    .where(eq(posts.userId, userId))
+    .where(
+      and(
+        eq(posts.userId, userId),
+        includeCloseFriends ? undefined : eq(posts.closeFriendsOnly, false),
+      ),
+    )
     .orderBy(desc(posts.createdAt), desc(posts.id))
     .limit(limit)
     .offset(offset);

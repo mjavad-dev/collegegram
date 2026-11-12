@@ -1,0 +1,54 @@
+import { api } from './apiClient';
+import type { FollowStatus, Relationship, UserSummary } from '../types/social';
+
+export type UserProfile = {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  website: string | null;
+  isPrivate: boolean;
+  postsCount: number;
+  followersCount: number;
+  followingCount: number;
+};
+
+export type ProfileResponse = {
+  user: UserProfile;
+  relationship: Relationship | null;
+};
+
+export type PostTileData = {
+  id: number;
+  coverUrl: string | null;
+  mediaCount: number;
+};
+
+export type PostsPage = {
+  posts: PostTileData[];
+  hasMore: boolean;
+};
+
+export type FollowListKind = 'followers' | 'following';
+
+export type FollowListUser = UserSummary & {
+  following: FollowStatus | 'SELF';
+};
+
+export type FollowListPage = {
+  users: FollowListUser[];
+  hasMore: boolean;
+};
+
+export function fetchUserProfile(username: string) {
+  return api<ProfileResponse>(`/users/${encodeURIComponent(username)}`);
+}
+
+export function fetchUserPosts(username: string, offset: number, limit = 12) {
+  return api<PostsPage>(`/users/${encodeURIComponent(username)}/posts?limit=${limit}&offset=${offset}`);
+}
+
+export function fetchFollowList(username: string, kind: FollowListKind, offset: number, limit = 20) {
+  return api<FollowListPage>(`/users/${encodeURIComponent(username)}/${kind}?limit=${limit}&offset=${offset}`);
+}
