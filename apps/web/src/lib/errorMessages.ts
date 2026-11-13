@@ -13,6 +13,11 @@ export const errorMessages: Record<string, string> = {
   UNAUTHENTICATED: 'ابتدا وارد شوید.',
   USER_NOT_FOUND: 'حساب کاربری پیدا نشد.',
   NETWORK_ERROR: 'ارتباط با سرور برقرار نشد.',
+  FILE_TOO_LARGE: 'هر عکس حداکثر ۱۰ مگابایت باشد.',
+  UNSUPPORTED_MEDIA_TYPE: 'فقط عکس jpg، png یا webp قابل قبول است.',
+  NO_MEDIA: 'حداقل یک عکس انتخاب کن.',
+  TOO_MANY_FILES: 'حداکثر ۱۰ عکس می‌توانی بفرستی.',
+  BAD_UPLOAD: 'آپلود فایل با مشکل مواجه شد.',
 };
 
 export function messageFor(error: unknown): string {
