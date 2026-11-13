@@ -13,9 +13,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../../context/auth';
-import { useToast } from '../ui/Toast';
 import { safeImageSrc } from '../../lib/posts';
 import logo from '../../assets/logo.png';
+import { useCreatePost } from '../../context/createPost';
 
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
@@ -28,7 +28,6 @@ const navItems: NavItem[] = [
   { label: 'پروفایل', icon: User, to: '/profile' },
 ];
 
-const CREATE_SOON = 'ساخت پست به‌زودی اضافه می‌شود.';
 
 const glass = 'border border-white/70 bg-white/60 backdrop-blur-[32px]';
 
@@ -60,7 +59,7 @@ function UserAvatar({ size, className = '' }: { size: number; className?: string
 
 function NavRail() {
   const { user, logout } = useAuth();
-  const { showToast } = useToast();
+  const { openCreate } = useCreatePost();
   const isActive = useIsActive();
 
   return (
@@ -124,7 +123,7 @@ function NavRail() {
 
       <button
         type="button"
-        onClick={() => showToast(CREATE_SOON)}
+        onClick={openCreate}
         className="mt-[4px] flex h-[46px] cursor-pointer items-center justify-center gap-[8px] rounded-full bg-primary text-[14px] leading-[20px] font-bold text-on-primary transition-opacity hover:opacity-90"
       >
         <Plus size={18} strokeWidth={2} />
@@ -153,7 +152,7 @@ function MobileTopBar() {
 }
 
 function MobileDock() {
-  const { showToast } = useToast();
+  const { openCreate } = useCreatePost();
   const isActive = useIsActive();
 
   const tab = (active: boolean) =>
@@ -176,7 +175,7 @@ function MobileDock() {
         <button
           type="button"
           aria-label="ساخت"
-          onClick={() => showToast(CREATE_SOON)}
+          onClick={openCreate}
           className="flex size-[44px] cursor-pointer items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_8px_20px_rgba(185,68,24,0.32)]"
         >
           <Plus size={22} strokeWidth={2} />
