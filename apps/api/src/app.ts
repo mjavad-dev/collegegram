@@ -9,11 +9,12 @@ import otpRoutes from './routes/otpRoutes.js';
 import registerRoutes from './routes/registerRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
-import { UPLOAD_ROOT } from './services/storageService.js';
 import closeFriendRoutes from './routes/closeFriendRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import followListRoutes from './routes/followListRoutes.js';
-
+import followRoutes from './routes/followRoutes.js';
+import blockRoutes from './routes/blockRoutes.js';
+import { UPLOAD_ROOT } from './services/storageService.js';
 
 const app = express();
 
@@ -36,10 +37,11 @@ app.use('/api/auth', registerRoutes);
 
 app.use('/api', postRoutes);
 app.use('/api/profile', profileRoutes);
-
 app.use('/api/close-friends', closeFriendRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/users', followListRoutes);
+app.use('/api/follows', followRoutes);
+app.use('/api/blocks', blockRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
