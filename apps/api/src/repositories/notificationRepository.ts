@@ -1,15 +1,118 @@
-import { and, eq } from 'drizzle-orm';
-import { db, type DbOrTx } from '../db/index.js';
-import { follows, notifications } from '../db/schema.js';
+import { and, eq, desc } from "drizzle-orm";
+import { db, type DbOrTx } from "../db/index.js";
+import { follows, notifications, users } from "../db/schema.js";
 
+const MAX_PENDING_LIST = 100;
+
+export type FollowRequestUser = {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  requestedAt: Date;
+};
+
+export async function listPendingRequests(
+  userId: number,
+  exec: DbOrTx = db,
+): Promise<FollowRequestUser[]> {
+  return exec
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+      bio: users.bio,
+      requestedAt: follows.createdAt,
+    })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followerId))
+    .where(and(eq(follows.followingId, userId), eq(follows.status, "PENDING")))
+    .orderBy(desc(follows.createdAt))
+    .limit(MAX_PENDING_LIST);
+}
+
+export async function acceptFollowRequest(
+  ownerId: number,
+  followerId: number,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(follows)
+      .set({ status: "ACCEPTED" })
+      .where(
+        and(
+          eq(follows.followerId, followerId),
+          eq(follows.followingId, ownerId),
+          eq(follows.status, "PENDING"),
+        ),
+      )
+      .returning({ followerId: follows.followerId });
+
+    if (!row) return false;
+
+    await tx
+      .delete(notifications)
+      .where(
+        and(
+          eq(notifications.recipientId, ownerId),
+          eq(notifications.actorId, followerId),
+          eq(notifications.type, "FOLLOW_REQUEST"),
+        ),
+      );
+
+    await tx.insert(notifications).values({
+      recipientId: followerId,
+      actorId: ownerId,
+      type: "FOLLOW_ACCEPTED",
+    });
+
+    return true;
+  });
+}
+
+export async function rejectFollowRequest(
+  ownerId: number,
+  followerId: number,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(follows)
+      .where(
+        and(
+          eq(follows.followerId, followerId),
+          eq(follows.followingId, ownerId),
+          eq(follows.status, "PENDING"),
+        ),
+      )
+      .returning({ followerId: follows.followerId });
+
+    if (!row) return false;
+
+    await tx
+      .delete(notifications)
+      .where(
+        and(
+          eq(notifications.recipientId, ownerId),
+          eq(notifications.actorId, followerId),
+          eq(notifications.type, "FOLLOW_REQUEST"),
+        ),
+      );
+
+    return true;
+  });
+}
+
+///وقتی پیج پرایوت پابلیک میشه///
 export async function acceptAllPendingFollows(
   userId: number,
   executor: DbOrTx = db,
 ): Promise<number> {
   const accepted = await executor
     .update(follows)
-    .set({ status: 'ACCEPTED' })
-    .where(and(eq(follows.followingId, userId), eq(follows.status, 'PENDING')))
+    .set({ status: "ACCEPTED" })
+    .where(and(eq(follows.followingId, userId), eq(follows.status, "PENDING")))
     .returning({ followerId: follows.followerId });
 
   if (accepted.length === 0) return 0;
@@ -19,7 +122,7 @@ export async function acceptAllPendingFollows(
     .where(
       and(
         eq(notifications.recipientId, userId),
-        eq(notifications.type, 'FOLLOW_REQUEST'),
+        eq(notifications.type, "FOLLOW_REQUEST"),
       ),
     );
 
@@ -27,7 +130,7 @@ export async function acceptAllPendingFollows(
     accepted.map((row) => ({
       recipientId: row.followerId,
       actorId: userId,
-      type: 'FOLLOW_ACCEPTED' as const,
+      type: "FOLLOW_ACCEPTED" as const,
     })),
   );
 
