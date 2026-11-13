@@ -5,6 +5,7 @@ import { fetchMyPosts, type PostTile as Tile } from '../../lib/posts';
 import { ApiError } from '../../lib/apiClient';
 import { messageFor } from '../../lib/errorMessages';
 import { useToast } from './Toast';
+import { useCreatePost } from '../../context/createPost';
 
 const GRID = '-mx-[16px] grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-[9px]';
 const PILL =
@@ -38,6 +39,8 @@ export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
   const aliveRef = useRef(true);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const { postsVersion } = useCreatePost();
+
   useEffect(() => {
     aliveRef.current = true;
     return () => {
@@ -64,7 +67,7 @@ export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, postsVersion]);
 
   const loadMore = useCallback(async () => {
     if (busyRef.current) return;

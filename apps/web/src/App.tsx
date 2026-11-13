@@ -11,6 +11,7 @@ import RegisterPage from './pages/RegisterPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import LoginOtpPage from './pages/LoginOtpPage';
 import OwnProfilePage from './pages/OwnProfilePage';
+import { CreatePostProvider } from './context/CreatePostContext';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -19,18 +20,20 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Navigate to="/home" replace />} />
-          <Route path="/login" element={guest(<LoginPage />)} />
-          <Route path="/login/otp" element={guest(<LoginOtpPage />)} />
-          <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
-          <Route path="/reset-password" element={guest(<ResetPasswordPage />)} />
-          <Route path="/register" element={guest(<RegisterPage />)} />
-          <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
-          <Route path="/home" element={protect(<HomePage />)} />
-          <Route path="/profile" element={protect(<OwnProfilePage />)} />
-          <Route path="*" element={<Navigate to="/home" replace />} />
-        </Routes>
+        <CreatePostProvider>
+          <Routes>
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/login" element={guest(<LoginPage />)} />
+            <Route path="/login/otp" element={guest(<LoginOtpPage />)} />
+            <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
+            <Route path="/reset-password" element={guest(<ResetPasswordPage />)} />
+            <Route path="/register" element={guest(<RegisterPage />)} />
+            <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
+            <Route path="/home" element={protect(<HomePage />)} />
+            <Route path="/profile" element={protect(<OwnProfilePage />)} />
+            <Route path="*" element={<Navigate to="/home" replace />} />
+          </Routes>
+        </CreatePostProvider>
       </AuthProvider>
     </BrowserRouter>
   );

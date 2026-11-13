@@ -104,6 +104,7 @@ import OwnProfile from '../components/ui/OwnProfile';
 import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 import { api } from '../lib/apiClient';
 import PostGrid from '../components/ui/PostGrid';
+import { useCreatePost } from '../context/createPost';
 
 export type Profile = {
   id: number;
@@ -119,6 +120,8 @@ export default function OwnProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const { openCreate, postsVersion } = useCreatePost();
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +149,7 @@ export default function OwnProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [postsVersion]);
 
   function handleProfileUpdate(updatedProfile: Profile) {
     setProfile(updatedProfile);
@@ -166,7 +169,7 @@ export default function OwnProfilePage() {
           bio={profile.bio ?? undefined}
           postsCount={profile.postsCount}
           onProfileUpdate={handleProfileUpdate}
-          postsPanel={<PostGrid />}
+          postsPanel={<PostGrid onCreate={openCreate} />}
         />
       ) : null}
     </AppShell>
