@@ -41,24 +41,8 @@ export default function UserProfilePage() {
     setFollowError("");
 
     try {
-      const result = await requestFollow(profile.user.id);
-
-      setData((current) => {
-        if (!current) return current;
-
-        return {
-          ...current,
-          relationship: current.relationship
-            ? {
-                ...current.relationship,
-                following:
-                  result.follow.status === "PENDING"
-                    ? "REQUESTED"
-                    : "FOLLOWING",
-              }
-            : null,
-        };
-      });
+      await requestFollow(profile.user.id);
+      reload();
     } catch (error) {
       setFollowError(
         error instanceof Error ? error.message : "خطا در ارسال درخواست",
@@ -81,7 +65,9 @@ export default function UserProfilePage() {
       reload();
     } catch (error) {
       setFollowError(
-        error instanceof Error ? error.message : "خطا در لغو دنبال‌کردن",
+        error instanceof Error
+          ? error.message
+          : "خطا در لغو درخواست یا دنبال‌کردن",
       );
     } finally {
       setFollowLoading(false);
@@ -259,7 +245,9 @@ export default function UserProfilePage() {
 
                     if (relationship.following === "FOLLOWING") {
                       setIsFollowMenuOpen(true);
-                    } else if (relationship.following === "NONE") {
+                    } else if (relationship.following === "REQUESTED") {
+                      handleUnfollow();
+                    } else {
                       handleFollow();
                     }
                   }}
