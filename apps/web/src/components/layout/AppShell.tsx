@@ -17,6 +17,9 @@ import { safeImageSrc } from '../../lib/posts';
 import logo from '../../assets/logo.png';
 import { useCreatePost } from '../../context/createPost';
 
+import {useState} from 'react'
+import { FollowRequestsDialog } from '../notifications/FollowRequestsDialog';
+
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
@@ -28,6 +31,8 @@ const navItems: NavItem[] = [
   { label: 'پروفایل', icon: User, to: '/profile' },
 ];
 
+
+const [requestsOpen, setRequestsOpen] = useState(false);
 
 const glass = 'border border-white/70 bg-white/60 backdrop-blur-[32px]';
 
@@ -144,7 +149,9 @@ function MobileTopBar() {
         type="button"
         aria-label="اعلان‌ها"
         className="flex size-[40px] cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-container/60"
+        onClick={() => setRequestsOpen(true)}
       >
+        <FollowRequestsDialog open={requestsOpen} onOpenChange={setRequestsOpen} />
         <Bell size={22} strokeWidth={1.75} />
       </button>
     </header>
