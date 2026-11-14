@@ -1,6 +1,7 @@
 import { api } from './apiClient';
 import type { FollowStatus, Relationship, UserSummary } from '../types/social';
 
+
 export type UserProfile = {
   id: number;
   username: string;
@@ -90,4 +91,18 @@ export function unblockUser(userId: number) {
     `/blocks/${userId}`,
     { method: 'DELETE' },
   );
+}
+
+// افزودن به دوستان صمیمی
+export function addCloseFriend(userId: number) {
+  return api<{ ok: boolean }>(`/close-friends/${userId}`, {
+    method: 'PUT',
+  });
+}
+
+// حذف از دوستان صمیمی
+export function removeCloseFriend(userId: number) {
+  return api<{ ok: boolean }>(`/close-friends/${userId}`, {
+    method: 'DELETE',
+  });
 }

@@ -1,12 +1,12 @@
-
-import * as Dialog from '@radix-ui/react-dialog';
-import { Star, UserMinus, Shield, X } from 'lucide-react';
+import * as Dialog from "@radix-ui/react-dialog";
+import { Star, UserMinus, Shield, X } from "lucide-react";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   username: string;
-  onAddCloseFriend: () => void;
+  isCloseFriend: boolean;
+  onToggleCloseFriend: () => void;
   onUnfollow: () => void;
   onBlock: () => void;
 };
@@ -15,7 +15,8 @@ export default function FollowMenuDialog({
   open,
   onOpenChange,
   username,
-  onAddCloseFriend,
+  isCloseFriend,
+  onToggleCloseFriend,
   onUnfollow,
   onBlock,
 }: Props) {
@@ -63,12 +64,12 @@ export default function FollowMenuDialog({
             {/* Add Close Friend */}
             <button
               type="button"
-              onClick={onAddCloseFriend}
+              onClick={onToggleCloseFriend}
               className="flex h-10 shrink-0 items-center gap-[10px] rounded-[10px] px-3 text-right transition-colors hover:bg-[#F8F7F4]"
             >
               <Star size={18} className="shrink-0 text-[#1C1917]" />
               <span className="text-sm font-semibold leading-[22px] text-[#1C1917]">
-                افزودن به جمع صمیمی
+                {isCloseFriend ? "حذف از جمع صمیمی" : "افزودن به جمع صمیمی"}
               </span>
             </button>
 
