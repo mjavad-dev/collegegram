@@ -58,6 +58,30 @@ export const postSchemas = {
       tags: { type: 'array', items: { type: 'string' }, example: ['سفر', 'دریا'] },
     },
   },
+    FeedAuthor: {
+    type: 'object',
+    required: ['username', 'displayName', 'avatarUrl'],
+    properties: {
+      username: { type: 'string', example: 'sara.tehrani' },
+      displayName: { type: 'string', nullable: true, example: 'سارا تهرانی' },
+      avatarUrl: { type: 'string', nullable: true, example: '/uploads/avatars/2f1c9a7e.webp' },
+    },
+  },
+  FeedPost: {
+    type: 'object',
+    required: ['id', 'createdAt', 'caption', 'tags', 'closeFriendsOnly', 'commentsDisabled', 'isMine', 'author', 'media'],
+    properties: {
+      id: { type: 'integer', example: 42 },
+      createdAt: { type: 'string', format: 'date-time' },
+      caption: { type: 'string', nullable: true },
+      tags: { type: 'array', items: { type: 'string' }, example: ['اصفهان‌گردی'] },
+      closeFriendsOnly: { type: 'boolean' },
+      commentsDisabled: { type: 'boolean' },
+      isMine: { type: 'boolean' },
+      author: { $ref: '#/components/schemas/FeedAuthor' },
+      media: { type: 'array', minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/PostMedia' } },
+    },
+  },
 };
 
 export const postPaths = {
@@ -148,6 +172,40 @@ export const postPaths = {
           'UNSUPPORTED_MEDIA_TYPE',
           'فقط عکس jpg، png یا webp قابل قبول است.',
         ),
+      },
+    },
+  },
+    '/feed': {
+    get: {
+      tags: ['Feed'],
+      summary: "Home feed: the signed-in user's own posts and posts of people they follow",
+      description:
+        'Newest first. Pass the nextCursor of the previous page as cursor to load the next page. ' +
+        'Only ACCEPTED follows are used; blocked users (either direction) and close-friends-only posts the viewer is not allowed to see are never returned. Rate limited to 120 requests per minute per user.',
+      security: [{ bearerAuth: [] }],
+      parameters: [
+        { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 20, default: 10 } },
+        { name: 'cursor', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 2147483647 } },
+      ],
+      responses: {
+        200: {
+          description: 'One page of the feed',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['posts', 'nextCursor'],
+                properties: {
+                  posts: { type: 'array', items: { $ref: '#/components/schemas/FeedPost' } },
+                  nextCursor: { type: 'integer', nullable: true, example: null },
+                },
+              },
+            },
+          },
+        },
+        400: errorResponse('Invalid limit or cursor', 'VALIDATION_ERROR', 'ورودی‌ها معتبر نیستند.'),
+        401: errorResponse('Missing or invalid token', 'UNAUTHENTICATED', 'ابتدا وارد شوید.'),
+        429: errorResponse('Too many requests', 'TOO_MANY_REQUESTS', 'درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کن.'),
       },
     },
   },

@@ -31,3 +31,12 @@ export const loginLimiter = rateLimit({
   handler: tooMany,
   skip: skipInTests,
 });
+
+export const feedLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (_req, res) => `feed:${String(res.locals.userId)}`,
+    handler: tooMany,
+  });
