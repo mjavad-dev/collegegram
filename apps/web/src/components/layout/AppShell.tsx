@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
 import {
   Bell,
   Compass,
@@ -11,37 +11,41 @@ import {
   User,
   UserRound,
   type LucideIcon,
-} from 'lucide-react';
-import { useAuth } from '../../context/auth';
-import { safeImageSrc } from '../../lib/posts';
-import logo from '../../assets/logo.png';
-import { useCreatePost } from '../../context/createPost';
+} from "lucide-react";
+import { useAuth } from "../../context/auth";
+import { safeImageSrc } from "../../lib/posts";
+import logo from "../../assets/logo.png";
+import { useCreatePost } from "../../context/createPost";
 
-import {useState} from 'react'
-import { FollowRequestsDialog } from '../notifications/FollowRequestsDialog';
+import { useState } from "react";
+import { FollowRequestsDialog } from "../notifications/FollowRequestsDialog";
 
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
-  { label: 'خانه', icon: House, to: '/home' },
-  { label: 'جست‌وجو', icon: Search },
-  { label: 'کاوش', icon: Compass },
-  { label: 'پیام‌ها', icon: MessageCircle },
-  { label: 'اعلان‌ها', icon: Bell },
-  { label: 'پروفایل', icon: User, to: '/profile' },
+  { label: "خانه", icon: House, to: "/home" },
+  { label: "جست‌وجو", icon: Search },
+  { label: "کاوش", icon: Compass },
+  { label: "پیام‌ها", icon: MessageCircle },
+  { label: "اعلان‌ها", icon: Bell },
+  { label: "پروفایل", icon: User, to: "/profile" },
 ];
 
-
-const [requestsOpen, setRequestsOpen] = useState(false);
-
-const glass = 'border border-white/70 bg-white/60 backdrop-blur-[32px]';
+const glass = "border border-white/70 bg-white/60 backdrop-blur-[32px]";
 
 function useIsActive() {
   const { pathname } = useLocation();
-  return (to?: string) => Boolean(to) && (pathname === to || pathname.startsWith(`${to}/`));
+  return (to?: string) =>
+    Boolean(to) && (pathname === to || pathname.startsWith(`${to}/`));
 }
 
-function UserAvatar({ size, className = '' }: { size: number; className?: string }) {
+function UserAvatar({
+  size,
+  className = "",
+}: {
+  size: number;
+  className?: string;
+}) {
   const { user } = useAuth();
   const src = safeImageSrc(user?.avatarUrl ?? null);
 
@@ -63,6 +67,7 @@ function UserAvatar({ size, className = '' }: { size: number; className?: string
 }
 
 function NavRail() {
+  const [requestsOpen, setRequestsOpen] = useState(false);
   const { user, logout } = useAuth();
   const { openCreate } = useCreatePost();
   const isActive = useIsActive();
@@ -81,21 +86,41 @@ function NavRail() {
         {navItems.map(({ label, icon: Icon, to }) => {
           const active = isActive(to);
           const classes = `flex h-[52px] items-center gap-[14px] rounded-full px-[16px] text-[14px] leading-[20px] font-semibold transition-colors ${
-            active ? 'bg-active text-on-active' : 'text-muted hover:bg-surface-container/60 hover:text-ink'
+            active
+              ? "bg-active text-on-active"
+              : "text-muted hover:bg-surface-container/60 hover:text-ink"
           }`;
           const content = (
             <>
-              <Icon size={22} strokeWidth={1.75} className={active ? 'text-primary' : ''} />
+              <Icon
+                size={22}
+                strokeWidth={1.75}
+                className={active ? "text-primary" : ""}
+              />
               {label}
             </>
           );
 
           return to ? (
-            <Link key={label} to={to} aria-current={active ? 'page' : undefined} className={classes}>
+            <Link
+              key={label}
+              to={to}
+              aria-current={active ? "page" : undefined}
+              className={classes}
+            >
               {content}
             </Link>
           ) : (
-            <button key={label} type="button" className={`${classes} cursor-pointer`}>
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                if (label === "اعلان‌ها") {
+                  setRequestsOpen(true);
+                }
+              }}
+              className={`${classes} cursor-pointer`}
+            >
               {content}
             </button>
           );
@@ -107,11 +132,18 @@ function NavRail() {
 
       <div className="flex h-[48px] items-center gap-[12px] px-[16px]">
         <UserAvatar size={36} className="border-2 border-outline" />
-        <Link to="/profile" aria-label="رفتن به پروفایل" className="flex min-w-0 flex-1 flex-col gap-[2px]">
+        <Link
+          to="/profile"
+          aria-label="رفتن به پروفایل"
+          className="flex min-w-0 flex-1 flex-col gap-[2px]"
+        >
           <span className="truncate text-[13px] leading-[17px] font-semibold text-ink">
             {user?.displayName || user?.username}
           </span>
-          <span dir="ltr" className="truncate text-right text-[11px] leading-[15px] text-muted">
+          <span
+            dir="ltr"
+            className="truncate text-right text-[11px] leading-[15px] text-muted"
+          >
             @{user?.username}
           </span>
         </Link>
@@ -134,11 +166,17 @@ function NavRail() {
         <Plus size={18} strokeWidth={2} />
         ساخت
       </button>
+      <FollowRequestsDialog
+        open={requestsOpen}
+        onOpenChange={setRequestsOpen}
+      />
     </aside>
   );
 }
 
 function MobileTopBar() {
+  const [requestsOpen, setRequestsOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 flex h-[56px] items-center justify-between border-b border-outline-variant bg-surface/95 px-[16px] backdrop-blur-[12px] lg:hidden">
       <Link to="/profile" className="flex items-center gap-[8px]">
@@ -151,9 +189,12 @@ function MobileTopBar() {
         className="flex size-[40px] cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-container/60"
         onClick={() => setRequestsOpen(true)}
       >
-        <FollowRequestsDialog open={requestsOpen} onOpenChange={setRequestsOpen} />
         <Bell size={22} strokeWidth={1.75} />
       </button>
+      <FollowRequestsDialog
+        open={requestsOpen}
+        onOpenChange={setRequestsOpen}
+      />
     </header>
   );
 }
@@ -164,7 +205,7 @@ function MobileDock() {
 
   const tab = (active: boolean) =>
     `flex h-[48px] flex-1 cursor-pointer items-center justify-center rounded-full transition-colors ${
-      active ? 'bg-active text-primary' : 'text-muted hover:text-ink'
+      active ? "bg-active text-primary" : "text-muted hover:text-ink"
     }`;
 
   return (
@@ -172,7 +213,12 @@ function MobileDock() {
       aria-label="منوی اصلی"
       className={`fixed right-[12px] bottom-[12px] left-[12px] z-30 flex h-[56px] items-center gap-[4px] rounded-full px-[4px] shadow-[0_18px_48px_rgba(45,28,18,0.16)] lg:hidden ${glass}`}
     >
-      <Link to="/home" aria-label="خانه" aria-current={isActive('/home') ? 'page' : undefined} className={tab(isActive('/home'))}>
+      <Link
+        to="/home"
+        aria-label="خانه"
+        aria-current={isActive("/home") ? "page" : undefined}
+        className={tab(isActive("/home"))}
+      >
         <House size={23} strokeWidth={1.75} />
       </Link>
       <button type="button" aria-label="کاوش" className={tab(false)}>
@@ -194,8 +240,8 @@ function MobileDock() {
       <Link
         to="/profile"
         aria-label="پروفایل"
-        aria-current={isActive('/profile') ? 'page' : undefined}
-        className={tab(isActive('/profile'))}
+        aria-current={isActive("/profile") ? "page" : undefined}
+        className={tab(isActive("/profile"))}
       >
         <User size={23} strokeWidth={1.75} />
       </Link>
