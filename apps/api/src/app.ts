@@ -12,6 +12,7 @@ import profileRoutes from './routes/profileRoutes.js';
 import closeFriendRoutes from './routes/closeFriendRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import followListRoutes from './routes/followListRoutes.js';
+import followRequestRoutes from './routes/followRequestRoutes.js';
 import followRoutes from './routes/followRoutes.js';
 import blockRoutes from './routes/blockRoutes.js';
 import { UPLOAD_ROOT } from './services/storageService.js';
@@ -42,6 +43,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/users', followListRoutes);
 app.use('/api/follows', followRoutes);
 app.use('/api/blocks', blockRoutes);
+app.use('/api/follow-requests', followRequestRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
