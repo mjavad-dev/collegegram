@@ -52,3 +52,42 @@ export function fetchUserPosts(username: string, offset: number, limit = 12) {
 export function fetchFollowList(username: string, kind: FollowListKind, offset: number, limit = 20) {
   return api<FollowListPage>(`/users/${encodeURIComponent(username)}/${kind}?limit=${limit}&offset=${offset}`);
 }
+//new functions,for connecting to API
+
+// پاسخ عملیات Follow از بک‌اند
+export type FollowMutationResponse = {
+  message: string;
+  follow: {
+    status: 'PENDING' | 'ACCEPTED';
+  };
+};
+
+// درخواست دنبال کردن
+export function requestFollow(userId: number) {
+  return api<FollowMutationResponse>(`/follows/${userId}`, {
+    method: 'POST',
+  });
+}
+
+// لغو دنبال کردن
+export function unfollowUser(userId: number) {
+  return api<{ message: string; deleted: boolean }>(
+    `/follows/${userId}`,
+    { method: 'DELETE' },
+  );
+}
+
+// مسدود کردن
+export function blockUser(userId: number) {
+  return api<{ message: string }>(`/blocks/${userId}`, {
+    method: 'POST',
+  });
+}
+
+// رفع مسدودی
+export function unblockUser(userId: number) {
+  return api<{ message: string; deleted: boolean }>(
+    `/blocks/${userId}`,
+    { method: 'DELETE' },
+  );
+}
