@@ -1,12 +1,15 @@
 import Avatar from '../ui/Avatar';
+import FollowButton from './FollowButton';
 import type { FollowListUser } from '../../lib/users';
 
 type Props = {
   user: FollowListUser;
   onOpen: (username: string) => void;
+  onFollowClick: () => void;
+  busy: boolean;
 };
 
-export default function UserRow({ user, onOpen }: Props) {
+export default function UserRow({ user, onOpen, onFollowClick, busy }: Props) {
   const name = user.displayName || user.username;
 
   return (
@@ -23,6 +26,11 @@ export default function UserRow({ user, onOpen }: Props) {
           {user.bio && <span className="truncate text-label text-muted">{user.bio}</span>}
         </span>
       </button>
+      {user.following !== 'SELF' && (
+        <div className="w-[120px] shrink-0">
+          <FollowButton status={user.following} onClick={onFollowClick} disabled={busy} />
+        </div>
+      )}
     </li>
   );
 }

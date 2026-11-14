@@ -3,7 +3,15 @@ import { useNavigate } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Lock, X } from 'lucide-react';
 import { ApiError } from '../../lib/apiClient';
-import { fetchFollowList, type FollowListKind, type FollowListUser } from '../../lib/users';
+import {
+  fetchFollowList,
+  requestFollow,
+  unfollowUser,
+  type FollowListKind,
+  type FollowListUser,
+} from '../../lib/users';
+import { useToast } from '../ui/Toast';
+import type { FollowStatus } from '../../types/social';
 import UserRow from './UserRow';
 
 type Props = {
@@ -11,6 +19,7 @@ type Props = {
   onClose: () => void;
   username: string;
   kind: FollowListKind;
+  onChanged?: () => void;
 };
 
 const TITLES: Record<FollowListKind, string> = {
@@ -18,12 +27,14 @@ const TITLES: Record<FollowListKind, string> = {
   following: 'دنبال‌شده‌ها',
 };
 
-export default function FollowListModal({ open, onClose, username, kind }: Props) {
+export default function FollowListModal({ open, onClose, username, kind, onChanged }: Props) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [users, setUsers] = useState<FollowListUser[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'locked' | 'error'>('loading');
   const [loadingMore, setLoadingMore] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -70,6 +81,29 @@ export default function FollowListModal({ open, onClose, username, kind }: Props
     navigate(`/users/${target}`);
   }
 
+  function setRowStatus(id: number, next: FollowStatus) {
+    setUsers((current) => current.map((user) => (user.id === id ? { ...user, following: next } : user)));
+  }
+
+  async function toggleFollow(user: FollowListUser) {
+    if (user.following === 'SELF' || busyId !== null) return;
+    setBusyId(user.id);
+    try {
+      if (user.following === 'NONE') {
+        const result = await requestFollow(user.id);
+        setRowStatus(user.id, result.follow.status === 'ACCEPTED' ? 'FOLLOWING' : 'REQUESTED');
+      } else {
+        await unfollowUser(user.id);
+        setRowStatus(user.id, 'NONE');
+      }
+      onChanged?.();
+    } catch {
+      showToast('انجام نشد؛ دوباره تلاش کن.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <Dialog.Portal>
@@ -109,7 +143,13 @@ export default function FollowListModal({ open, onClose, username, kind }: Props
             {status === 'ready' && users.length > 0 && (
               <ul className="flex flex-col">
                 {users.map((user) => (
-                  <UserRow key={user.id} user={user} onOpen={openUser} />
+                  <UserRow
+                    key={user.id}
+                    user={user}
+                    onOpen={openUser}
+                    onFollowClick={() => toggleFollow(user)}
+                    busy={busyId === user.id}
+                  />
                 ))}
               </ul>
             )}

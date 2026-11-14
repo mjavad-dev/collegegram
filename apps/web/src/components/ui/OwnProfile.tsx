@@ -6,6 +6,7 @@ import ProfileTabs from "./ProfileTabs";
 import { Modal } from "./Modal";
 import { EditProfileForm } from "../profile/EditProfileForm";
 import type { Profile } from "../../types/profile";
+import type { FollowListKind } from "../../lib/users";
 
 type OwnProfileProps = {
   username?: string;
@@ -20,6 +21,7 @@ type OwnProfileProps = {
   onSettings?: () => void;
   onShare?: () => void;
   postsPanel?: ReactNode;
+  onOpenList?: (kind: FollowListKind) => void;
 };
 
 export default function OwnProfile({
@@ -35,13 +37,14 @@ export default function OwnProfile({
   onSettings,
   onShare,
   postsPanel,
+  onOpenList,
 }: OwnProfileProps) {
   const numberFormat = new Intl.NumberFormat("fa-IR");
 
-  const stats = [
+  const stats: { label: string; value: number; kind?: FollowListKind }[] = [
     { label: "پست", value: postsCount },
-    { label: "دنبال‌کننده", value: followersCount },
-    { label: "دنبال‌شده", value: followingCount },
+    { label: "دنبال‌کننده", value: followersCount, kind: "followers" },
+    { label: "دنبال‌شده", value: followingCount, kind: "following" },
   ];
 
   return (
@@ -82,7 +85,10 @@ export default function OwnProfile({
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="flex items-center gap-1 whitespace-nowrap"
+                    role={stat.kind && onOpenList ? "button" : undefined}
+                    tabIndex={stat.kind && onOpenList ? 0 : undefined}
+                    onClick={() => stat.kind && onOpenList?.(stat.kind)}
+                    className={`flex items-center gap-1 whitespace-nowrap ${stat.kind && onOpenList ? "cursor-pointer" : ""}`}
                   >
                     <span className="text-[14px] font-bold leading-[22px]">
                       {numberFormat.format(stat.value)}

@@ -105,6 +105,8 @@ import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 import { api } from '../lib/apiClient';
 import PostGrid from '../components/ui/PostGrid';
 import { useCreatePost } from '../context/createPost';
+import FollowListModal from '../components/social/FollowListModal';
+import { fetchUserProfile, type FollowListKind } from '../lib/users';
 
 export type Profile = {
   id: number;
@@ -122,6 +124,26 @@ export default function OwnProfilePage() {
   const [error, setError] = useState<string | null>(null);
 
   const { openCreate, postsVersion } = useCreatePost();
+  const [counts, setCounts] = useState({ followersCount: 0, followingCount: 0 });
+  const [countsKey, setCountsKey] = useState(0);
+  const [listKind, setListKind] = useState<FollowListKind | null>(null);
+  const username = profile?.username;
+
+  useEffect(() => {
+    if (!username) return;
+    let cancelled = false;
+
+    fetchUserProfile(username)
+      .then((result) => {
+        if (cancelled) return;
+        setCounts({ followersCount: result.user.followersCount, followingCount: result.user.followingCount });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [username, countsKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -168,10 +190,26 @@ export default function OwnProfilePage() {
           avatarUrl={profile.avatarUrl ?? undefined}
           bio={profile.bio ?? undefined}
           postsCount={profile.postsCount}
+          followersCount={counts.followersCount}
+          followingCount={counts.followingCount}
+          onOpenList={setListKind}
           onProfileUpdate={handleProfileUpdate}
           postsPanel={<PostGrid onCreate={openCreate} />}
         />
       ) : null}
+
+      {profile && listKind && (
+        <FollowListModal
+          open
+          onClose={() => {
+            setListKind(null);
+            setCountsKey((key) => key + 1);
+          }}
+          username={profile.username}
+          kind={listKind}
+          onChanged={() => setCountsKey((key) => key + 1)}
+        />
+      )}
     </AppShell>
   );
 }
