@@ -54,3 +54,28 @@ export const createPostSchema = z.object({
 });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+
+
+const feedCursor = z
+  .string({ message: 'cursor باید یک عدد صحیح مثبت باشد.' })
+  .regex(/^\d{1,10}$/, { message: 'cursor باید یک عدد صحیح مثبت باشد.' })
+  .transform(Number)
+  .pipe(
+    z
+      .number()
+      .int()
+      .min(1, { message: 'cursor باید یک عدد صحیح مثبت باشد.' })
+      .max(2_147_483_647, { message: 'cursor نامعتبر است.' }),
+  );
+
+export const feedQuerySchema = z.object({
+  limit: queryIntegerWithDefault('10').pipe(
+    z
+      .number()
+      .min(1, { message: 'limit حداقل 1 است.' })
+      .max(40, { message: 'limit حداکثر 40 است.' }),
+  ),
+  cursor: feedCursor.optional(),
+});
+
+export type FeedQuery = z.infer<typeof feedQuerySchema>;

@@ -15,6 +15,7 @@ import followListRoutes from './routes/followListRoutes.js';
 import followRoutes from './routes/followRoutes.js';
 import blockRoutes from './routes/blockRoutes.js';
 import { UPLOAD_ROOT } from './services/storageService.js';
+import feedRoutes from './routes/feedRoutes.js';
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/auth', otpRoutes);
 app.use('/api/auth', registerRoutes);
 
+app.use('/api', feedRoutes);
 app.use('/api', postRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/close-friends', closeFriendRoutes);
