@@ -13,6 +13,10 @@ import {
   deleteFollow,
 } from "../repositories/followRepository.js";
 
+import {
+  removeCloseFriend,
+} from "../repositories/closeFriendRepository.js";
+
 // بلاک کردن کاربر
 export async function blockUser(
   blockerId: number,
@@ -49,40 +53,39 @@ export async function blockUser(
     );
   }
 
-  // اجرای عملیات بلاک و حذف فالوها در یک تراکنش
+
+  // اجرای عملیات بلاک و پاک‌سازی روابط در یک تراکنش
   return await db.transaction(async (tx) => {
-    // بررسی وجود بلاک قبلی در همین جهت
+    // بررسی وجود بلاک قبلی
     const existingBlock = await findBlock(
       blockerId,
       blockedId,
       tx,
     );
 
-    if (existingBlock) {
-      return {
-        message: "Block relationship already exists",
-        block: existingBlock,
-      };
-    }
-
-    // ثبت رابطه بلاک
-    const block = await createBlock(
+    // اگر قبلاً بلاک نشده، رابطه بلاک را ثبت کن
+    const block = existingBlock ?? await createBlock(
       blockerId,
       blockedId,
       tx,
     );
 
-    // حذف فالو از سمت بلاک‌کننده به بلاک‌شده
+    // حذف Follow از هر دو جهت
     await deleteFollow(blockerId, blockedId, tx);
-
-    // حذف فالو از سمت بلاک‌شده به بلاک‌کننده
     await deleteFollow(blockedId, blockerId, tx);
 
+    // حذف Close Friends از هر دو جهت
+    await removeCloseFriend(blockerId, blockedId, tx);
+    await removeCloseFriend(blockedId, blockerId, tx);
+
     return {
-      message: "User blocked successfully",
+      message: existingBlock
+        ? "Block relationship already exists"
+        : "User blocked successfully",
       block,
     };
   });
+
 }
 
 // آنبلاک کردن کاربر

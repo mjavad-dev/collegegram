@@ -1,38 +1,42 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from "../../db/index.js";
 
-import { db } from '../../db/index.js';
-
-import { findById } from '../../repositories/userRepository.js';
+import { findById } from "../../repositories/userRepository.js";
 
 import {
   findBlock,
   createBlock,
   deleteBlock,
-} from '../../repositories/blockRepository.js';
+} from "../../repositories/blockRepository.js";
 
-import { deleteFollow } from '../../repositories/followRepository.js';
+import { deleteFollow } from "../../repositories/followRepository.js";
 
-import { blockUser, unblockUser } from '../blockService.js';
+import { blockUser, unblockUser } from "../blockService.js";
+import { removeCloseFriend } from "../../repositories/closeFriendRepository.js";
 
-vi.mock('../../db/index.js', () => ({
+vi.mock("../../db/index.js", () => ({
   db: {
     transaction: vi.fn(),
   },
 }));
 
-vi.mock('../../repositories/userRepository.js', () => ({
+vi.mock("../../repositories/userRepository.js", () => ({
   findById: vi.fn(),
 }));
 
-vi.mock('../../repositories/blockRepository.js', () => ({
+vi.mock("../../repositories/blockRepository.js", () => ({
   findBlock: vi.fn(),
   createBlock: vi.fn(),
   deleteBlock: vi.fn(),
 }));
 
-vi.mock('../../repositories/followRepository.js', () => ({
+vi.mock("../../repositories/followRepository.js", () => ({
   deleteFollow: vi.fn(),
+}));
+
+vi.mock("../../repositories/closeFriendRepository.js", () => ({
+  removeCloseFriend: vi.fn(),
 }));
 
 const mockTransaction = vi.mocked(db.transaction);
@@ -42,11 +46,12 @@ const mockFindBlock = vi.mocked(findBlock);
 const mockCreateBlock = vi.mocked(createBlock);
 const mockDeleteBlock = vi.mocked(deleteBlock);
 const mockDeleteFollow = vi.mocked(deleteFollow);
+const mockRemoveCloseFriend = vi.mocked(removeCloseFriend);
 
 // شبیه‌سازی تراکنش دیتابیس
 const tx = {};
 
-describe('سرویس Block', () => {
+describe("سرویس Block", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -56,42 +61,42 @@ describe('سرویس Block', () => {
     });
   });
 
-  describe('بلاک کردن کاربر (blockUser)', () => {
-    it('نباید اجازه دهد کاربر خودش را بلاک کند', async () => {
+  describe("بلاک کردن کاربر (blockUser)", () => {
+    it("نباید اجازه دهد کاربر خودش را بلاک کند", async () => {
       await expect(blockUser(1, 1)).rejects.toMatchObject({
         status: 400,
-        code: 'CANNOT_BLOCK_SELF',
+        code: "CANNOT_BLOCK_SELF",
       });
 
       expect(mockFindById).not.toHaveBeenCalled();
       expect(mockTransaction).not.toHaveBeenCalled();
     });
 
-    it('اگر کاربر بلاک‌کننده وجود نداشته باشد، باید خطا برگرداند', async () => {
+    it("اگر کاربر بلاک‌کننده وجود نداشته باشد، باید خطا برگرداند", async () => {
       mockFindById.mockResolvedValueOnce(undefined);
 
       await expect(blockUser(1, 2)).rejects.toMatchObject({
         status: 404,
-        code: 'BLOCKER_NOT_FOUND',
+        code: "BLOCKER_NOT_FOUND",
       });
 
       expect(mockTransaction).not.toHaveBeenCalled();
     });
 
-    it('اگر کاربر مقصد وجود نداشته باشد، باید خطا برگرداند', async () => {
+    it("اگر کاربر مقصد وجود نداشته باشد، باید خطا برگرداند", async () => {
       mockFindById
         .mockResolvedValueOnce({ id: 1 } as any)
         .mockResolvedValueOnce(undefined);
 
       await expect(blockUser(1, 2)).rejects.toMatchObject({
         status: 404,
-        code: 'USER_NOT_FOUND',
+        code: "USER_NOT_FOUND",
       });
 
       expect(mockTransaction).not.toHaveBeenCalled();
     });
 
-    it('اگر رابطه بلاک از قبل وجود داشته باشد، نباید بلاک جدید ایجاد کند', async () => {
+    it("اگر رابطه بلاک از قبل وجود داشته باشد، نباید بلاک جدید ایجاد کند", async () => {
       const existingBlock = {
         blockerId: 1,
         blockedId: 2,
@@ -107,10 +112,14 @@ describe('سرویس Block', () => {
 
       expect(result.block).toEqual(existingBlock);
       expect(mockCreateBlock).not.toHaveBeenCalled();
-      expect(mockDeleteFollow).not.toHaveBeenCalled();
+      expect(mockDeleteFollow).toHaveBeenNthCalledWith(1, 1, 2, tx);
+      expect(mockDeleteFollow).toHaveBeenNthCalledWith(2, 2, 1, tx);
+
+      expect(mockRemoveCloseFriend).toHaveBeenNthCalledWith(1, 1, 2, tx);
+      expect(mockRemoveCloseFriend).toHaveBeenNthCalledWith(2, 2, 1, tx);
     });
 
-    it('باید بلاک را ثبت کند و فالوهای دوطرف را حذف کند', async () => {
+    it("باید بلاک را ثبت کند و فالوهای دوطرف را حذف کند", async () => {
       const createdBlock = {
         blockerId: 1,
         blockedId: 2,
@@ -140,17 +149,17 @@ describe('سرویس Block', () => {
     });
   });
 
-  describe('آنبلاک کردن کاربر (unblockUser)', () => {
-    it('نباید اجازه دهد کاربر خودش را آنبلاک کند', async () => {
+  describe("آنبلاک کردن کاربر (unblockUser)", () => {
+    it("نباید اجازه دهد کاربر خودش را آنبلاک کند", async () => {
       await expect(unblockUser(1, 1)).rejects.toMatchObject({
         status: 400,
-        code: 'CANNOT_UNBLOCK_SELF',
+        code: "CANNOT_UNBLOCK_SELF",
       });
 
       expect(mockDeleteBlock).not.toHaveBeenCalled();
     });
 
-    it('باید رابطه بلاک موجود را حذف کند', async () => {
+    it("باید رابطه بلاک موجود را حذف کند", async () => {
       mockDeleteBlock.mockResolvedValueOnce(true);
 
       const result = await unblockUser(1, 2);
@@ -159,7 +168,7 @@ describe('سرویس Block', () => {
       expect(result.deleted).toBe(true);
     });
 
-    it('اگر رابطه بلاک وجود نداشته باشد، باید نتیجه حذف ناموفق را برگرداند', async () => {
+    it("اگر رابطه بلاک وجود نداشته باشد، باید نتیجه حذف ناموفق را برگرداند", async () => {
       mockDeleteBlock.mockResolvedValueOnce(false);
 
       const result = await unblockUser(1, 2);
