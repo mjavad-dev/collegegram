@@ -25,7 +25,7 @@ type NavItem = { label: string; icon: LucideIcon; to?: string };
 const navItems: NavItem[] = [
   { label: "خانه", icon: House, to: "/home" },
   { label: "جست‌وجو", icon: Search },
-  { label: "کاوش", icon: Compass },
+  { label: "کاوش", icon: Compass, to: "/explore" },
   { label: "پیام‌ها", icon: MessageCircle },
   { label: "اعلان‌ها", icon: Bell },
   { label: "پروفایل", icon: User, to: "/profile" },
@@ -221,9 +221,14 @@ function MobileDock() {
       >
         <House size={23} strokeWidth={1.75} />
       </Link>
-      <button type="button" aria-label="کاوش" className={tab(false)}>
+      <Link
+        to="/explore"
+        aria-label="کاوش"
+        aria-current={isActive("/explore") ? "page" : undefined}
+        className={tab(isActive("/explore"))}
+      >
         <Compass size={23} strokeWidth={1.75} />
-      </button>
+      </Link>
       <span className="flex flex-1 justify-center">
         <button
           type="button"

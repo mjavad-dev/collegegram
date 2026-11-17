@@ -13,6 +13,8 @@ import LoginOtpPage from './pages/LoginOtpPage';
 import OwnProfilePage from './pages/OwnProfilePage';
 import { CreatePostProvider } from './context/CreatePostContext';
 import UserProfilePage from './pages/UserProfilePage';
+import ExplorePage from './pages/ExplorePage';
+import TagPostsPage from './pages/TagPostsPage';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -31,6 +33,8 @@ export default function App() {
             <Route path="/register" element={guest(<RegisterPage />)} />
             <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
             <Route path="/home" element={protect(<HomePage />)} />
+            <Route path="/explore" element={protect(<ExplorePage />)} />
+            <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
             <Route path="/profile" element={protect(<OwnProfilePage />)} />
             <Route path="/users/:username" element={protect(<UserProfilePage />)} />
             <Route path="*" element={<Navigate to="/home" replace />} />

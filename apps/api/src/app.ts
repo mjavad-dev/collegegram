@@ -17,6 +17,8 @@ import followRoutes from './routes/followRoutes.js';
 import blockRoutes from './routes/blockRoutes.js';
 import { UPLOAD_ROOT } from './services/storageService.js';
 import feedRoutes from './routes/feedRoutes.js';
+import exploreRoutes from './routes/exploreRoutes.js';
+
 
 const app = express();
 
@@ -46,6 +48,8 @@ app.use('/api/users', followListRoutes);
 app.use('/api/follows', followRoutes);
 app.use('/api/blocks', blockRoutes);
 app.use('/api/follow-requests', followRequestRoutes);
+app.use('/api/explore', exploreRoutes);  
+
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
