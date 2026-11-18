@@ -382,7 +382,7 @@ export const notifications = pgTable(
     check(
       "notifications_follow_no_content",
       sql`
-    ${t.type} NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')
+    ${t.type}::text NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')
     OR (
       ${t.postId} IS NULL
       AND ${t.commentId} IS NULL
@@ -394,7 +394,7 @@ export const notifications = pgTable(
     check(
       "notifications_post_like_fields",
       sql`
-    ${t.type} <> 'POST_LIKE'
+    ${t.type}::text <> 'POST_LIKE'
     OR (
       ${t.postId} IS NOT NULL
       AND ${t.commentId} IS NULL
@@ -405,7 +405,7 @@ export const notifications = pgTable(
     check(
       "notifications_new_comment_fields",
       sql`
-    ${t.type} <> 'NEW_COMMENT'
+    ${t.type}::text <> 'NEW_COMMENT'
     OR (
       ${t.postId} IS NOT NULL
       AND ${t.commentId} IS NOT NULL
@@ -417,7 +417,7 @@ export const notifications = pgTable(
     check(
       "notifications_comment_like_fields",
       sql`
-    ${t.type} <> 'COMMENT_LIKE'
+    ${t.type}::text <> 'COMMENT_LIKE'
     OR (
       ${t.postId} IS NOT NULL
       AND ${t.commentId} IS NOT NULL
@@ -429,7 +429,7 @@ export const notifications = pgTable(
     check(
       "notifications_comment_reply_fields",
       sql`
-    ${t.type} <> 'COMMENT_REPLY'
+    ${t.type}::text <> 'COMMENT_REPLY'
     OR (
       ${t.postId} IS NOT NULL
       AND ${t.commentId} IS NOT NULL

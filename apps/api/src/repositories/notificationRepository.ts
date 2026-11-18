@@ -169,3 +169,18 @@ export async function createNotification(
 
   return notification;
 }
+export async function deleteFollowRequestNotification(
+  recipientId: number,
+  actorId: number,
+  executor: DbOrTx = db,
+): Promise<void> {
+  await executor
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.recipientId, recipientId),
+        eq(notifications.actorId, actorId),
+        eq(notifications.type, "FOLLOW_REQUEST"),
+      ),
+    );
+}

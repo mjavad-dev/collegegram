@@ -1,5 +1,5 @@
 {
-  "id": "adfcc658-ba13-4457-9b29-2454bdd74e81",
+  "id": "b01853e1-4cab-4806-a5b5-9da0ca92f6a3",
   "prevId": "6f9d252f-76e4-486b-ba4a-2506b34c19b3",
   "version": "7",
   "dialect": "postgresql",
@@ -697,7 +697,7 @@
       "checkConstraints": {
         "notifications_follow_no_content": {
           "name": "notifications_follow_no_content",
-          "value": "\n    \"notifications\".\"type\" NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')\n    OR (\n      \"notifications\".\"post_id\" IS NULL\n      AND \"notifications\".\"comment_id\" IS NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
+          "value": "\n    \"notifications\".\"type\"::text NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')\n    OR (\n      \"notifications\".\"post_id\" IS NULL\n      AND \"notifications\".\"comment_id\" IS NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
         },
         "notifications_no_self": {
           "name": "notifications_no_self",
@@ -705,19 +705,19 @@
         },
         "notifications_post_like_fields": {
           "name": "notifications_post_like_fields",
-          "value": "\n    \"notifications\".\"type\" <> 'POST_LIKE'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
+          "value": "\n    \"notifications\".\"type\"::text <> 'POST_LIKE'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
         },
         "notifications_new_comment_fields": {
           "name": "notifications_new_comment_fields",
-          "value": "\n    \"notifications\".\"type\" <> 'NEW_COMMENT'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
+          "value": "\n    \"notifications\".\"type\"::text <> 'NEW_COMMENT'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
         },
         "notifications_comment_like_fields": {
           "name": "notifications_comment_like_fields",
-          "value": "\n    \"notifications\".\"type\" <> 'COMMENT_LIKE'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
+          "value": "\n    \"notifications\".\"type\"::text <> 'COMMENT_LIKE'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NULL\n    )\n  "
         },
         "notifications_comment_reply_fields": {
           "name": "notifications_comment_reply_fields",
-          "value": "\n    \"notifications\".\"type\" <> 'COMMENT_REPLY'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NOT NULL\n    )\n  "
+          "value": "\n    \"notifications\".\"type\"::text <> 'COMMENT_REPLY'\n    OR (\n      \"notifications\".\"post_id\" IS NOT NULL\n      AND \"notifications\".\"comment_id\" IS NOT NULL\n      AND \"notifications\".\"reply_comment_id\" IS NOT NULL\n    )\n  "
         }
       },
       "isRLSEnabled": false

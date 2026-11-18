@@ -1,5 +1,8 @@
 CREATE TYPE "public"."story_media_type" AS ENUM('IMAGE', 'VIDEO');--> statement-breakpoint
-
+ALTER TYPE "public"."notification_type" ADD VALUE 'POST_LIKE';--> statement-breakpoint
+ALTER TYPE "public"."notification_type" ADD VALUE 'NEW_COMMENT';--> statement-breakpoint
+ALTER TYPE "public"."notification_type" ADD VALUE 'COMMENT_LIKE';--> statement-breakpoint
+ALTER TYPE "public"."notification_type" ADD VALUE 'COMMENT_REPLY';--> statement-breakpoint
 CREATE TABLE "comment_likes" (
 	"comment_id" integer NOT NULL,
 	"user_id" integer NOT NULL,
@@ -79,7 +82,7 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_comment_id_comments_id
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_reply_comment_id_comments_id_fk" FOREIGN KEY ("reply_comment_id") REFERENCES "public"."comments"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "notifications_recipient_type_created_idx" ON "notifications" USING btree ("recipient_id","type","created_at");--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_follow_no_content" CHECK (
-    "notifications"."type" NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')
+    "notifications"."type"::text NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')
     OR (
       "notifications"."post_id" IS NULL
       AND "notifications"."comment_id" IS NULL
@@ -87,7 +90,7 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_follow_no_content" CHE
     )
   );--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_post_like_fields" CHECK (
-    "notifications"."type" <> 'POST_LIKE'
+    "notifications"."type"::text <> 'POST_LIKE'
     OR (
       "notifications"."post_id" IS NOT NULL
       AND "notifications"."comment_id" IS NULL
@@ -95,7 +98,7 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_post_like_fields" CHEC
     )
   );--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_new_comment_fields" CHECK (
-    "notifications"."type" <> 'NEW_COMMENT'
+    "notifications"."type"::text <> 'NEW_COMMENT'
     OR (
       "notifications"."post_id" IS NOT NULL
       AND "notifications"."comment_id" IS NOT NULL
@@ -103,7 +106,7 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_new_comment_fields" CH
     )
   );--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_comment_like_fields" CHECK (
-    "notifications"."type" <> 'COMMENT_LIKE'
+    "notifications"."type"::text <> 'COMMENT_LIKE'
     OR (
       "notifications"."post_id" IS NOT NULL
       AND "notifications"."comment_id" IS NOT NULL
@@ -111,7 +114,7 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_comment_like_fields" C
     )
   );--> statement-breakpoint
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_comment_reply_fields" CHECK (
-    "notifications"."type" <> 'COMMENT_REPLY'
+    "notifications"."type"::text <> 'COMMENT_REPLY'
     OR (
       "notifications"."post_id" IS NOT NULL
       AND "notifications"."comment_id" IS NOT NULL

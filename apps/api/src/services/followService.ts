@@ -7,7 +7,10 @@ import {
   deleteFollow,
 } from "../repositories/followRepository.js";
 import { findBlock } from "../repositories/blockRepository.js";
-import { createNotification } from "../repositories/notificationRepository.js";
+import {
+  createNotification,
+  deleteFollowRequestNotification,
+} from "../repositories/notificationRepository.js";
 
 export async function followUser(followerId: number, followingId: number) {
   // کاربر نمی‌تواند خودش را فالو کند
@@ -108,7 +111,10 @@ return {
 };
 }
 
-export async function unfollowUser(followerId: number, followingId: number) {
+export async function unfollowUser(
+  followerId: number,
+  followingId: number,
+) {
   // کاربر نمی‌تواند خودش را آنفالو کند
   if (followerId === followingId) {
     throw new AppError(
@@ -118,13 +124,35 @@ export async function unfollowUser(followerId: number, followingId: number) {
     );
   }
 
-  // حذف رابطه فالو
-  const deleted = await deleteFollow(followerId, followingId);
+  const result = await db.transaction(async (tx) => {
+    // ابتدا رابطه Follow را پیدا می‌کنیم
+    const existingFollow = await findFollow(
+      followerId,
+      followingId,
+      tx,
+    );
+
+    if (!existingFollow) {
+      return false;
+    }
+
+    // اگر درخواست هنوز Pending باشد، اعلان درخواست را هم حذف می‌کنیم
+    if (existingFollow.status === "PENDING") {
+      await deleteFollowRequestNotification(
+        followingId,
+        followerId,
+        tx,
+      );
+    }
+
+    // حذف رابطه Follow
+    return deleteFollow(followerId, followingId, tx);
+  });
 
   return {
-    message: deleted
+    message: result
       ? "User unfollowed successfully"
       : "Follow relationship does not exist",
-    deleted,
+    deleted: result,
   };
 }
