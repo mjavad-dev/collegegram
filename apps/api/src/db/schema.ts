@@ -11,6 +11,7 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 export const userStatus = pgEnum("user_status", ["PENDING", "ACTIVE"]);
 
@@ -26,6 +27,14 @@ export const notificationType = pgEnum("notification_type", [
   "FOLLOW_REQUEST",
   "FOLLOW_ACCEPTED",
   "NEW_FOLLOWER",
+  "POST_LIKE",
+  "NEW_COMMENT",
+  "COMMENT_LIKE",
+  "COMMENT_REPLY",
+]);
+export const storyMediaType = pgEnum("story_media_type", [
+  "IMAGE",
+  "VIDEO",
 ]);
 
 export const users = pgTable("users", {
@@ -81,6 +90,137 @@ export const posts = pgTable(
   (t) => [index("posts_user_created_idx").on(t.userId, t.createdAt)],
 );
 
+
+export const stories = pgTable(
+  "stories",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    mediaUrl: text("media_url").notNull(),
+
+    mediaType: storyMediaType("media_type").notNull(),
+
+    text: text("text"),
+
+    closeFriendsOnly: boolean("close_friends_only")
+      .notNull()
+      .default(false),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+
+    expiresAt: timestamp("expires_at", { withTimezone: true })
+      .notNull(),
+  },
+  (t) => [
+    index("stories_user_created_idx").on(t.userId, t.createdAt),
+
+    index("stories_user_expires_idx").on(t.userId, t.expiresAt),
+
+    index("stories_expires_idx").on(t.expiresAt),
+  ],
+);
+
+
+export const storyViews = pgTable(
+  "story_views",
+  {
+    storyId: integer("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+
+    viewerId: integer("viewer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    viewedAt: timestamp("viewed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storyId, t.viewerId] }),
+    index("story_views_viewer_idx").on(t.viewerId),
+    index("story_views_story_viewed_idx").on(t.storyId, t.viewedAt),
+  ],
+);
+
+
+export const comments = pgTable(
+  "comments",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    parentCommentId: integer("parent_comment_id").references(
+      (): AnyPgColumn => comments.id,
+      { onDelete: "cascade" },
+    ),
+
+    content: text("content").notNull(),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("comments_post_created_idx").on(t.postId, t.createdAt),
+    index("comments_parent_comment_idx").on(t.parentCommentId),
+  ],
+);
+
+export const postLikes = pgTable(
+  "post_likes",
+  {
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index("post_likes_user_idx").on(t.userId),
+  ],
+);
+
+export const commentLikes = pgTable(
+  "comment_likes",
+  {
+    commentId: integer("comment_id")
+      .notNull()
+      .references(() => comments.id, { onDelete: "cascade" }),
+
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.commentId, t.userId] }),
+    index("comment_likes_user_idx").on(t.userId),
+  ],
+);
 export const postMedia = pgTable(
   "post_media",
   {
@@ -96,6 +236,30 @@ export const postMedia = pgTable(
     check("post_media_position_non_negative", sql`${t.position} >= 0`),
   ],
 );
+
+
+export const savedPosts = pgTable(
+  "saved_posts",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index("saved_posts_user_created_idx").on(t.userId, t.createdAt),
+    index("saved_posts_post_idx").on(t.postId),
+  ],
+);
+
 
 export const tags = pgTable("tags", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -191,6 +355,16 @@ export const notifications = pgTable(
     actorId: integer("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    postId: integer("post_id").references(() => posts.id, {
+      onDelete: "cascade",
+    }),
+
+    commentId: integer("comment_id").references(() => comments.id, {
+      onDelete: "cascade",
+    }),
+    replyCommentId: integer("reply_comment_id").references(() => comments.id, {
+      onDelete: "cascade",
+    }),
     type: notificationType("type").notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -199,7 +373,70 @@ export const notifications = pgTable(
   },
   (t) => [
     index("notifications_recipient_created_idx").on(t.recipientId, t.createdAt),
+    index("notifications_recipient_type_created_idx").on(
+      t.recipientId,
+      t.type,
+      t.createdAt,
+    ),
+
+    check(
+      "notifications_follow_no_content",
+      sql`
+    ${t.type} NOT IN ('FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'NEW_FOLLOWER')
+    OR (
+      ${t.postId} IS NULL
+      AND ${t.commentId} IS NULL
+      AND ${t.replyCommentId} IS NULL
+    )
+  `,
+    ),
     check("notifications_no_self", sql`${t.recipientId} <> ${t.actorId}`),
+    check(
+      "notifications_post_like_fields",
+      sql`
+    ${t.type} <> 'POST_LIKE'
+    OR (
+      ${t.postId} IS NOT NULL
+      AND ${t.commentId} IS NULL
+      AND ${t.replyCommentId} IS NULL
+    )
+  `,
+    ),
+    check(
+      "notifications_new_comment_fields",
+      sql`
+    ${t.type} <> 'NEW_COMMENT'
+    OR (
+      ${t.postId} IS NOT NULL
+      AND ${t.commentId} IS NOT NULL
+      AND ${t.replyCommentId} IS NULL
+    )
+  `,
+    ),
+
+    check(
+      "notifications_comment_like_fields",
+      sql`
+    ${t.type} <> 'COMMENT_LIKE'
+    OR (
+      ${t.postId} IS NOT NULL
+      AND ${t.commentId} IS NOT NULL
+      AND ${t.replyCommentId} IS NULL
+    )
+  `,
+    ),
+
+    check(
+      "notifications_comment_reply_fields",
+      sql`
+    ${t.type} <> 'COMMENT_REPLY'
+    OR (
+      ${t.postId} IS NOT NULL
+      AND ${t.commentId} IS NOT NULL
+      AND ${t.replyCommentId} IS NOT NULL
+    )
+  `,
+    ),
   ],
 );
 
@@ -213,6 +450,9 @@ export type CodePurpose = (typeof codePurpose.enumValues)[number];
 
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
+
+export type Comment = typeof comments.$inferSelect;
+export type NewComment = typeof comments.$inferInsert;
 
 export type PostTag = typeof postTags.$inferSelect;
 export type NewPostTag = typeof postTags.$inferInsert;
@@ -238,3 +478,20 @@ export type NewNotification = typeof notifications.$inferInsert;
 export type NotificationType = (typeof notificationType.enumValues)[number];
 
 export type FollowStatus = (typeof followStatus.enumValues)[number];
+
+export type PostLike = typeof postLikes.$inferSelect;
+export type NewPostLike = typeof postLikes.$inferInsert;
+
+export type CommentLike = typeof commentLikes.$inferSelect;
+export type NewCommentLike = typeof commentLikes.$inferInsert;
+
+export type SavedPost = typeof savedPosts.$inferSelect;
+export type NewSavedPost = typeof savedPosts.$inferInsert;
+
+
+export type Story = typeof stories.$inferSelect;
+export type NewStory = typeof stories.$inferInsert;
+
+export type StoryMediaType = (typeof storyMediaType.enumValues)[number];
+export type StoryView = typeof storyViews.$inferSelect;
+export type NewStoryView = typeof storyViews.$inferInsert;

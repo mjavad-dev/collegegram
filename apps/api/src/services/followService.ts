@@ -1,3 +1,4 @@
+import { db } from "../db/index.js";
 import { findById } from "../repositories/userRepository.js";
 import { AppError } from "../middleware/errors.js";
 import {
@@ -6,6 +7,7 @@ import {
   deleteFollow,
 } from "../repositories/followRepository.js";
 import { findBlock } from "../repositories/blockRepository.js";
+import { createNotification } from "../repositories/notificationRepository.js";
 
 export async function followUser(followerId: number, followingId: number) {
   // کاربر نمی‌تواند خودش را فالو کند
@@ -66,15 +68,44 @@ export async function followUser(followerId: number, followingId: number) {
   const status = following.isPrivate ? "PENDING" : "ACCEPTED";
 
   // ایجاد رابطه فالو در دیتابیس
-  const follow = await createFollow(followerId, followingId, status);
+ const result = await db.transaction(async (tx) => {
+  const follow = await createFollow(
+    followerId,
+    followingId,
+    status,
+    tx,
+  );
 
+  if (!follow) {
+    return null;
+  }
+
+  await createNotification(
+    {
+      recipientId: followingId,
+      actorId: followerId,
+      type: status === "PENDING" ? "FOLLOW_REQUEST" : "NEW_FOLLOWER",
+    },
+    tx,
+  );
+
+  return follow;
+});
+
+if (!result) {
   return {
-    message:
-      status === "PENDING"
-        ? "Follow request sent"
-        : "User followed successfully",
-    follow,
+    message: "Follow relationship already exists",
+    follow: await findFollow(followerId, followingId),
   };
+}
+
+return {
+  message:
+    status === "PENDING"
+      ? "Follow request sent"
+      : "User followed successfully",
+  follow: result,
+};
 }
 
 export async function unfollowUser(followerId: number, followingId: number) {

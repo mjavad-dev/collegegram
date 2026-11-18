@@ -1,6 +1,6 @@
-import { and, eq, desc } from "drizzle-orm";
+import { and, eq, desc, count, isNull } from "drizzle-orm";
 import { db, type DbOrTx } from "../db/index.js";
-import { follows, notifications, users } from "../db/schema.js";
+import { follows, notifications, users, type NotificationType, } from "../db/schema.js";
 
 const MAX_PENDING_LIST = 100;
 
@@ -135,4 +135,37 @@ export async function acceptAllPendingFollows(
   );
 
   return accepted.length;
+}
+
+export async function countUnreadNotifications(
+  userId: number,
+  exec: DbOrTx = db,
+): Promise<number> {
+  const [result] = await exec
+    .select({ count: count() })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.recipientId, userId),
+        isNull(notifications.readAt),
+      ),
+    );
+
+  return result?.count ?? 0;
+}
+
+export async function createNotification(
+  data: {
+    recipientId: number;
+    actorId: number;
+    type: NotificationType;
+  },
+  executor: DbOrTx = db,
+) {
+  const [notification] = await executor
+    .insert(notifications)
+    .values(data)
+    .returning();
+
+  return notification;
 }
