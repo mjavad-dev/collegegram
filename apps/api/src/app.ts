@@ -19,6 +19,8 @@ import { UPLOAD_ROOT } from './services/storageService.js';
 import feedRoutes from './routes/feedRoutes.js';
 import exploreRoutes from './routes/exploreRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
+import postLikeRoutes from './routes/postLikeRoutes.js';
 
 const app = express();
 
@@ -41,6 +43,8 @@ app.use('/api/auth', registerRoutes);
 
 app.use('/api', feedRoutes);
 app.use('/api', postRoutes);
+app.use('/api', commentRoutes);
+app.use('/api', postLikeRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/close-friends', closeFriendRoutes);
 app.use('/api/users', userRoutes);
