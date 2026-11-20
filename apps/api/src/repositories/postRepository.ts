@@ -5,7 +5,7 @@ import { postMedia, postTags, posts, tags, type Post, type PostMedia,
 } from '../db/schema.js';
 import { ensureTagsExist } from './tagRepository.js';
 
-const MAX_POSTS_PER_PAGE = 100;
+
 
 export type NewPostInput = {
   userId: number;
@@ -24,30 +24,12 @@ export type PostWithDetails = PostWithMedia & {
   tags: string[];
 };
 
-function assertPositiveId(id: number, fieldName: string): void {
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new RangeError(`${fieldName} must be a positive safe integer`);
-  }
-}
 
-function validatePagination(limit: number, offset: number): void {
-  if (
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > MAX_POSTS_PER_PAGE
-  ) {
-    throw new RangeError(
-      `limit must be an integer between 1 and ${MAX_POSTS_PER_PAGE}`,
-    );
-  }
 
-  if (!Number.isSafeInteger(offset) || offset < 0) {
-    throw new RangeError('offset must be a non-negative safe integer');
-  }
-}
+
 
 export async function createPost(input: NewPostInput): Promise<PostWithDetails> {
-  assertPositiveId(input.userId, 'userId');
+
 
   if (
     !Array.isArray(input.mediaUrls) ||
@@ -115,7 +97,7 @@ export async function createPost(input: NewPostInput): Promise<PostWithDetails> 
 }
 
 export async function findPostById(id: number): Promise<PostWithDetails | undefined> {
-  assertPositiveId(id, 'id');
+
 
   const [post] = await db
     .select()
@@ -159,8 +141,8 @@ export async function findPostsByUser(
     includeCloseFriends?: boolean;
   },
 ): Promise<PostWithMedia[]> {
-  assertPositiveId(userId, 'userId');
-  validatePagination(limit, offset);
+ 
+
 
   const rows = await db
     .select()

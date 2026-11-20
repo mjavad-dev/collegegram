@@ -1,6 +1,16 @@
-import { and, eq, desc, count, isNull } from "drizzle-orm";
+import { and, eq, desc, count, isNull, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db, type DbOrTx } from "../db/index.js";
-import { follows, notifications, users, type NotificationType, } from "../db/schema.js";
+import {
+  follows,
+  notifications,
+  users,
+  posts,
+  comments,
+  type NotificationType,
+} from "../db/schema.js";
+
+const replyComments = alias(comments, "reply_comments");
 
 const MAX_PENDING_LIST = 100;
 
@@ -145,12 +155,12 @@ export async function countUnreadNotifications(
     .select({ count: count() })
     .from(notifications)
     .where(
-      and(
-        eq(notifications.recipientId, userId),
-        isNull(notifications.readAt),
-      ),
-    );
-
+  and(
+    eq(notifications.recipientId, userId),
+    isNull(notifications.readAt),
+    isNull(notifications.dismissedAt),
+  ),
+);
   return result?.count ?? 0;
 }
 
@@ -159,6 +169,9 @@ export async function createNotification(
     recipientId: number;
     actorId: number;
     type: NotificationType;
+    postId?: number;
+    commentId?: number;
+    replyCommentId?: number;
   },
   executor: DbOrTx = db,
 ) {
@@ -183,4 +196,128 @@ export async function deleteFollowRequestNotification(
         eq(notifications.type, "FOLLOW_REQUEST"),
       ),
     );
+}
+
+export type NotificationFilter =
+  | "all"
+  | "following"
+  | "likes"
+  | "comments";
+
+const notificationTypes: Record<
+  Exclude<NotificationFilter, "all">,
+  NotificationType[]
+> = {
+  following: ["FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "NEW_FOLLOWER"],
+  likes: ["POST_LIKE", "COMMENT_LIKE"],
+  comments: ["NEW_COMMENT", "COMMENT_REPLY"],
+};
+
+export async function listNotifications(
+  userId: number,
+  limit: number,
+  offset: number,
+  filter: NotificationFilter,
+) {
+  const conditions = [
+  eq(notifications.recipientId, userId),
+  isNull(notifications.dismissedAt),
+];
+
+if (filter !== "all") {
+  conditions.push(
+    inArray(notifications.type, notificationTypes[filter]),
+  );
+}
+
+  const whereCondition = and(...conditions);
+
+  const items = await db
+    .select({
+      id: notifications.id,
+      type: notifications.type,
+      readAt: notifications.readAt,
+      createdAt: notifications.createdAt,
+
+      actor: {
+        id: users.id,
+        username: users.username,
+        displayName: users.displayName,
+        avatarUrl: users.avatarUrl,
+      },
+
+      post: {
+        id: posts.id,
+        caption: posts.caption,
+      },
+
+      comment: {
+        id: comments.id,
+        content: comments.content,
+      },
+
+      reply: {
+        id: replyComments.id,
+        content: replyComments.content,
+      },
+    })
+    .from(notifications)
+    .innerJoin(users, eq(users.id, notifications.actorId))
+    .leftJoin(posts, eq(posts.id, notifications.postId))
+    .leftJoin(comments, eq(comments.id, notifications.commentId))
+    .leftJoin(replyComments, eq(replyComments.id, notifications.replyCommentId))
+    .where(whereCondition)
+    .orderBy(desc(notifications.createdAt))
+    .limit(limit)
+    .offset(offset);
+
+  const [countResult] = await db
+    .select({ total: count() })
+    .from(notifications)
+    .where(whereCondition);
+
+  return {
+    items,
+    total: countResult?.total ?? 0,
+    hasMore: offset + items.length < (countResult?.total ?? 0),
+  };
+}
+
+export async function markNotificationAsRead(
+  notificationId: number,
+  userId: number,
+): Promise<boolean> {
+  const [notification] = await db
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.id, notificationId),
+        eq(notifications.recipientId, userId),
+      ),
+    )
+    .returning({ id: notifications.id });
+
+  return Boolean(notification);
+}
+export async function markAllNotificationsAsRead(
+  userId: number,
+): Promise<number> {
+  const now = new Date();
+
+  const updated = await db
+    .update(notifications)
+    .set({
+      readAt: now,
+      dismissedAt: now,
+    })
+    .where(
+      and(
+        eq(notifications.recipientId, userId),
+        isNull(notifications.dismissedAt),
+      ),
+    )
+    .returning({ id: notifications.id });
+
+  return updated.length;
 }

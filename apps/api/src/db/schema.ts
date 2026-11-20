@@ -367,6 +367,7 @@ export const notifications = pgTable(
     }),
     type: notificationType("type").notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

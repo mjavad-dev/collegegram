@@ -22,6 +22,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import postLikeRoutes from './routes/postLikeRoutes.js';
 import engagementRoutes from './routes/engagementRoutes.js';
+import commentLikeRoutes from './routes/commentLikeRoutes.js';
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use('/api', postRoutes);
 app.use('/api', commentRoutes);
 app.use('/api', engagementRoutes);
 app.use('/api', postLikeRoutes);
+app.use('/api', commentLikeRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/close-friends', closeFriendRoutes);
 app.use('/api/users', userRoutes);

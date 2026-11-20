@@ -43,6 +43,13 @@
       "when": 1795034300608,
       "tag": "0005_huge_namora",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795192766304,
+      "tag": "0006_fantastic_gabe_jones",
+      "breakpoints": true
     }
   ]
 }

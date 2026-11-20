@@ -1,3 +1,6 @@
+
+import { db } from '../db/index.js';
+
 import { findPostById } from '../repositories/postRepository.js';
 
 import {
@@ -7,9 +10,12 @@ import {
   countPostLikes,
 } from '../repositories/postLikeRepository.js';
 
+import { createNotification } from '../repositories/notificationRepository.js';
+
 import { getPostAccess, canViewPost } from './accessService.js';
 
 import { AppError } from '../middleware/errors.js';
+
 export async function likePost(
   userId: number,
   postId: number,
@@ -34,13 +40,30 @@ export async function likePost(
     );
   }
 
-  const like = await createPostLike(postId, userId);
+  const like = await db.transaction(async (tx) => {
+    const newLike = await createPostLike(postId, userId, tx);
+
+    if (newLike && userId !== post.userId) {
+      await createNotification(
+        {
+          recipientId: post.userId,
+          actorId: userId,
+          type: 'POST_LIKE',
+          postId,
+        },
+        tx,
+      );
+    }
+
+    return newLike;
+  });
 
   return {
     liked: true,
     alreadyLiked: !like,
   };
 }
+
 export async function unlikePost(
   userId: number,
   postId: number,
@@ -62,6 +85,7 @@ export async function unlikePost(
     deleted,
   };
 }
+
 export async function checkPostLike(
   userId: number,
   postId: number,
