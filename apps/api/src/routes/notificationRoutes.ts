@@ -26,21 +26,17 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
   return res.status(200).json(result);
 });
 
-router.patch(
-  '/read-all',
-  requireAuth,
-  async (req: Request, res: Response) => {
-    const updatedCount =
-      await notificationService.markAllMyNotificationsAsRead(
-        Number(res.locals.userId),
-      );
+const markAllAsRead = async (req: Request, res: Response) => {
+  await notificationService.markAllMyNotificationsAsRead(
+    Number(res.locals.userId),
+  );
 
-    return res.status(200).json({
-      message: 'همه اعلان‌ها خوانده شدند.',
-      updatedCount,
-    });
-  },
-);
+  return res.status(200).json({ unreadCount: 0 });
+};
+
+router.post('/read-all', requireAuth, markAllAsRead);
+
+router.patch('/read-all', requireAuth, markAllAsRead);
 
 router.patch(
   '/:notificationId/read',

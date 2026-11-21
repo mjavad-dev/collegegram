@@ -2,7 +2,7 @@
 import { findCommentById } from '../repositories/commentRepository.js';
 import { findPostById } from '../repositories/postRepository.js';
 import { db } from '../db/index.js';
-import { createNotification } from '../repositories/notificationRepository.js';
+import { createNotification, removeNotification } from '../repositories/notificationRepository.js';
 
 import {
   createCommentLike,
@@ -94,6 +94,13 @@ export async function unlikeComment(
   }
 
   const deleted = await deleteCommentLike(commentId, userId);
+
+  await removeNotification({
+    recipientId: comment.userId,
+    actorId: userId,
+    type: 'COMMENT_LIKE',
+    commentId: comment.id,
+  });
 
   return {
     liked: false,

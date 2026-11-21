@@ -34,9 +34,10 @@ export const notificationQuerySchema = z.object({
 
   offset: withDefault('0'),
 
-  filter: z
-    .enum(['all', 'following', 'likes', 'comments'])
-    .default('all'),
+  filter: z.preprocess(
+    (value) => (value === 'follows' ? 'following' : value),
+    z.enum(['all', 'following', 'likes', 'comments']).default('all'),
+  ),
 });
 
 export const notificationIdParamsSchema = z.object({

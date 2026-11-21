@@ -10,7 +10,7 @@ import {
   countPostLikes,
 } from '../repositories/postLikeRepository.js';
 
-import { createNotification } from '../repositories/notificationRepository.js';
+import { createNotification, removeNotification } from '../repositories/notificationRepository.js';
 
 import { getPostAccess, canViewPost } from './accessService.js';
 
@@ -79,6 +79,13 @@ export async function unlikePost(
   }
 
   const deleted = await deletePostLike(postId, userId);
+
+  await removeNotification({
+    recipientId: post.userId,
+    actorId: userId,
+    type: 'POST_LIKE',
+    postId: post.id,
+  });
 
   return {
     liked: false,

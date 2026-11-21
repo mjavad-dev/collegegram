@@ -11,10 +11,21 @@ import { AppError } from '../middleware/errors.js';
 import { canViewPost, getPostAccess } from './accessService.js';
 import { findVisiblePost } from './postDetailService.js';
 import type { PostTile } from './postService.js';
+import { notify, removeNotification } from '../repositories/notificationRepository.js';
 
 export async function likePost(viewerId: number, postId: number) {
   const post = await findVisiblePost(viewerId, postId);
-  await addPostLike(post.id, viewerId);
+  const liked = await addPostLike(post.id, viewerId);
+
+  if (liked) {
+    await notify({
+      recipientId: post.userId,
+      actorId: viewerId,
+      type: 'POST_LIKE',
+      postId: post.id,
+    });
+  }
+
   return { liked: true, likesCount: await countPostLikes(post.id) };
 }
 
@@ -22,6 +33,14 @@ export async function unlikePost(viewerId: number, postId: number) {
   const post = await findPostById(postId);
   if (!post) throw new AppError(404, 'POST_NOT_FOUND', 'این پست پیدا نشد.');
   await removePostLike(post.id, viewerId);
+
+  await removeNotification({
+    recipientId: post.userId,
+    actorId: viewerId,
+    type: 'POST_LIKE',
+    postId: post.id,
+  });
+
   return { liked: false, likesCount: await countPostLikes(post.id) };
 }
 

@@ -1,12 +1,13 @@
-import { and, eq, desc, count, isNull, inArray } from "drizzle-orm";
+import { and, asc, eq, desc, count, isNull, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, type DbOrTx } from "../db/index.js";
 import {
   follows,
   notifications,
   users,
-  posts,
+  postMedia,
   comments,
+  type FollowStatus,
   type NotificationType,
 } from "../db/schema.js";
 
@@ -72,11 +73,18 @@ export async function acceptFollowRequest(
         ),
       );
 
-    await tx.insert(notifications).values({
-      recipientId: followerId,
-      actorId: ownerId,
-      type: "FOLLOW_ACCEPTED",
-    });
+    await tx.insert(notifications).values([
+      {
+        recipientId: followerId,
+        actorId: ownerId,
+        type: "FOLLOW_ACCEPTED",
+      },
+      {
+        recipientId: ownerId,
+        actorId: followerId,
+        type: "NEW_FOLLOWER",
+      },
+    ]);
 
     return true;
   });
@@ -137,11 +145,18 @@ export async function acceptAllPendingFollows(
     );
 
   await executor.insert(notifications).values(
-    accepted.map((row) => ({
-      recipientId: row.followerId,
-      actorId: userId,
-      type: "FOLLOW_ACCEPTED" as const,
-    })),
+    accepted.flatMap((row) => [
+      {
+        recipientId: row.followerId,
+        actorId: userId,
+        type: "FOLLOW_ACCEPTED" as const,
+      },
+      {
+        recipientId: userId,
+        actorId: row.followerId,
+        type: "NEW_FOLLOWER" as const,
+      },
+    ]),
   );
 
   return accepted.length;
@@ -182,6 +197,51 @@ export async function createNotification(
 
   return notification;
 }
+
+export type NotifyInput = {
+  recipientId: number;
+  actorId: number;
+  type: NotificationType;
+  postId?: number;
+  commentId?: number;
+  replyCommentId?: number;
+};
+
+export async function notify(
+  data: NotifyInput,
+  executor: DbOrTx = db,
+) {
+  if (data.recipientId === data.actorId) return null;
+
+  return createNotification(data, executor);
+}
+
+export async function removeNotification(
+  where: {
+    recipientId: number;
+    actorId: number;
+    type: NotificationType;
+    postId?: number;
+    commentId?: number;
+  },
+  executor: DbOrTx = db,
+): Promise<void> {
+  const conditions = [
+    eq(notifications.recipientId, where.recipientId),
+    eq(notifications.actorId, where.actorId),
+    eq(notifications.type, where.type),
+  ];
+
+  if (where.postId !== undefined) {
+    conditions.push(eq(notifications.postId, where.postId));
+  }
+
+  if (where.commentId !== undefined) {
+    conditions.push(eq(notifications.commentId, where.commentId));
+  }
+
+  await executor.delete(notifications).where(and(...conditions));
+}
 export async function deleteFollowRequestNotification(
   recipientId: number,
   actorId: number,
@@ -213,26 +273,55 @@ const notificationTypes: Record<
   comments: ["NEW_COMMENT", "COMMENT_REPLY"],
 };
 
+export type NotificationListRow = {
+  id: number;
+  type: NotificationType;
+  readAt: Date | null;
+  createdAt: Date;
+  actor: {
+    id: number;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+  postId: number | null;
+  coverUrl: string | null;
+  commentId: number | null;
+  commentBody: string | null;
+  replyId: number | null;
+  replyBody: string | null;
+  followStatus: FollowStatus | null;
+};
+
 export async function listNotifications(
   userId: number,
   limit: number,
   offset: number,
   filter: NotificationFilter,
-) {
+  executor: DbOrTx = db,
+): Promise<{ items: NotificationListRow[]; total: number }> {
   const conditions = [
-  eq(notifications.recipientId, userId),
-  isNull(notifications.dismissedAt),
-];
+    eq(notifications.recipientId, userId),
+    isNull(notifications.dismissedAt),
+  ];
 
-if (filter !== "all") {
-  conditions.push(
-    inArray(notifications.type, notificationTypes[filter]),
-  );
-}
+  if (filter !== "all") {
+    conditions.push(inArray(notifications.type, notificationTypes[filter]));
+  }
+
+  conditions.push(sql`(
+    ${notifications.type}::text <> 'FOLLOW_REQUEST'
+    OR EXISTS (
+      SELECT 1 FROM "follows" f
+      WHERE f."follower_id" = ${notifications.actorId}
+        AND f."following_id" = ${notifications.recipientId}
+        AND f."status" = 'PENDING'
+    )
+  )`);
 
   const whereCondition = and(...conditions);
 
-  const items = await db
+  const rows = await executor
     .select({
       id: notifications.id,
       type: notifications.type,
@@ -246,24 +335,14 @@ if (filter !== "all") {
         avatarUrl: users.avatarUrl,
       },
 
-      post: {
-        id: posts.id,
-        caption: posts.caption,
-      },
-
-      comment: {
-        id: comments.id,
-        content: comments.content,
-      },
-
-      reply: {
-        id: replyComments.id,
-        content: replyComments.content,
-      },
+      postId: notifications.postId,
+      commentId: notifications.commentId,
+      commentBody: comments.content,
+      replyId: notifications.replyCommentId,
+      replyBody: replyComments.content,
     })
     .from(notifications)
     .innerJoin(users, eq(users.id, notifications.actorId))
-    .leftJoin(posts, eq(posts.id, notifications.postId))
     .leftJoin(comments, eq(comments.id, notifications.commentId))
     .leftJoin(replyComments, eq(replyComments.id, notifications.replyCommentId))
     .where(whereCondition)
@@ -271,7 +350,58 @@ if (filter !== "all") {
     .limit(limit)
     .offset(offset);
 
-  const [countResult] = await db
+  const postIds = [
+    ...new Set(
+      rows
+        .map((row) => row.postId)
+        .filter((id): id is number => id !== null),
+    ),
+  ];
+
+  const mediaRows =
+    postIds.length === 0
+      ? []
+      : await executor
+          .select({ postId: postMedia.postId, url: postMedia.url })
+          .from(postMedia)
+          .where(inArray(postMedia.postId, postIds))
+          .orderBy(asc(postMedia.position));
+
+  const coverByPost = new Map<number, string>();
+  for (const media of mediaRows) {
+    if (!coverByPost.has(media.postId)) {
+      coverByPost.set(media.postId, media.url);
+    }
+  }
+
+  const actorIds = [...new Set(rows.map((row) => row.actor.id))];
+
+  const followRows =
+    actorIds.length === 0
+      ? []
+      : await executor
+          .select({ followingId: follows.followingId, status: follows.status })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, userId),
+              inArray(follows.followingId, actorIds),
+            ),
+          );
+
+  const statusByActor = new Map<number, FollowStatus>();
+  for (const follow of followRows) {
+    statusByActor.set(follow.followingId, follow.status);
+  }
+
+  const items: NotificationListRow[] = rows.map((row) => ({
+    ...row,
+    coverUrl:
+      row.postId === null ? null : coverByPost.get(row.postId) ?? null,
+    followStatus: statusByActor.get(row.actor.id) ?? null,
+  }));
+
+  const [countResult] = await executor
     .select({ total: count() })
     .from(notifications)
     .where(whereCondition);
@@ -279,7 +409,6 @@ if (filter !== "all") {
   return {
     items,
     total: countResult?.total ?? 0,
-    hasMore: offset + items.length < (countResult?.total ?? 0),
   };
 }
 
@@ -307,13 +436,11 @@ export async function markAllNotificationsAsRead(
 
   const updated = await db
     .update(notifications)
-    .set({
-      readAt: now,
-      dismissedAt: now,
-    })
+    .set({ readAt: now })
     .where(
       and(
         eq(notifications.recipientId, userId),
+        isNull(notifications.readAt),
         isNull(notifications.dismissedAt),
       ),
     )

@@ -14,7 +14,7 @@ import {
   removeCommentLike,
   type CommentRow,
 } from '../repositories/commentRepository.js';
-import { createNotification } from '../repositories/notificationRepository.js';
+import { createNotification, notify, removeNotification } from '../repositories/notificationRepository.js';
 import { findVisiblePost } from './postDetailService.js';
 import type { CreateCommentInput } from '../validators/comment.js';
 
@@ -200,7 +200,17 @@ export async function removeComment(
 export async function likeComment(viewerId: number, commentId: number) {
   const { comment } = await findVisibleComment(viewerId, commentId);
 
-  await addCommentLike(comment.id, viewerId);
+  const liked = await addCommentLike(comment.id, viewerId);
+
+  if (liked) {
+    await notify({
+      recipientId: comment.userId,
+      actorId: viewerId,
+      type: 'COMMENT_LIKE',
+      postId: comment.postId,
+      commentId: comment.id,
+    });
+  }
 
   return {
     liked: true,
@@ -212,6 +222,13 @@ export async function unlikeComment(viewerId: number, commentId: number) {
   const { comment } = await findVisibleComment(viewerId, commentId);
 
   await removeCommentLike(comment.id, viewerId);
+
+  await removeNotification({
+    recipientId: comment.userId,
+    actorId: viewerId,
+    type: 'COMMENT_LIKE',
+    commentId: comment.id,
+  });
 
   return {
     liked: false,
