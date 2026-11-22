@@ -1,12 +1,16 @@
-import { Image as ImageIcon } from 'lucide-react';
-import PostTile from '../ui/PostTile';
-import { useInfiniteList } from '../../hooks/useInfiniteList';
-import type { ExplorePage, ExploreTile } from '../../lib/explore';
+import { Image as ImageIcon } from "lucide-react";
+import PostTile from "../ui/PostTile";
+import { useInfiniteList } from "../../hooks/useInfiniteList";
+import type { ExplorePage, ExploreTile } from "../../lib/explore";
+import { usePostDetail } from "../../context/postDetail";
 
-const GRID = '-mx-[16px] grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-[9px]';
+const GRID = "-mx-[16px] grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-[9px]";
 
 type Props = {
-  fetchPage: (cursor: number | null, signal: AbortSignal) => Promise<ExplorePage>;
+  fetchPage: (
+    cursor: number | null,
+    signal: AbortSignal,
+  ) => Promise<ExplorePage>;
   /** با عوض شدن این کلید لیست از اول لود می‌شود */
   listKey: string;
 };
@@ -21,7 +25,15 @@ function SkeletonGrid({ count }: { count: number }) {
   );
 }
 
-function Message({ title, text, action }: { title: string; text?: string; action?: { label: string; onClick: () => void } }) {
+function Message({
+  title,
+  text,
+  action,
+}: {
+  title: string;
+  text?: string;
+  action?: { label: string; onClick: () => void };
+}) {
   return (
     <div className="flex flex-col items-center gap-[8px] px-[16px] py-[64px] text-center">
       <span className="flex size-[48px] items-center justify-center rounded-full bg-active text-primary">
@@ -30,7 +42,11 @@ function Message({ title, text, action }: { title: string; text?: string; action
       <h2 className="text-input font-bold text-ink">{title}</h2>
       {text && <p className="text-sub text-muted">{text}</p>}
       {action && (
-        <button type="button" onClick={action.onClick} className="cursor-pointer text-label font-bold text-primary">
+        <button
+          type="button"
+          onClick={action.onClick}
+          className="cursor-pointer text-label font-bold text-primary"
+        >
           {action.label}
         </button>
       )}
@@ -40,33 +56,43 @@ function Message({ title, text, action }: { title: string; text?: string; action
 
 export default function ExploreGrid({ fetchPage, listKey }: Props) {
   const list = useInfiniteList<ExploreTile>(
-    (cursor, signal) => fetchPage(cursor, signal).then((page) => ({ items: page.posts, nextCursor: page.nextCursor })),
+    (cursor, signal) =>
+      fetchPage(cursor, signal).then((page) => ({
+        items: page.posts,
+        nextCursor: page.nextCursor,
+      })),
     listKey,
   );
 
-  if (list.status === 'loading') return <SkeletonGrid count={9} />;
+  const { openPost } = usePostDetail();
 
-  if (list.status === 'error') {
+  if (list.status === "loading") return <SkeletonGrid count={9} />;
+
+  if (list.status === "error") {
     return (
       <div role="alert">
         <Message
           title="کاوش بارگذاری نشد"
           text="یک بار دیگر تلاش کن."
-          action={{ label: 'ادامه', onClick: list.retryFirst }}
+          action={{ label: "ادامه", onClick: list.retryFirst }}
         />
       </div>
     );
   }
 
-  if (list.items.length === 0) return <Message title="فعلاً چیزی برای کشف نیست" />;
+  if (list.items.length === 0)
+    return <Message title="فعلاً چیزی برای کشف نیست" />;
 
   return (
     <>
       <div className={GRID}>
         {list.items.map((post) => (
-          // TODO(post-feed): با آماده شدن فید/باز شدن پست (کار هم‌تیمی)، PostTile را به
-          // <Link to={`/explore/post/${post.id}`}> تبدیل کنید. PostTile فعلی کلیک‌پذیر نیست.
-          <PostTile key={post.id} post={post} />
+          <PostTile
+            key={post.id}
+            post={post}
+            onOpen={() => openPost(post.id)}
+            
+          />
         ))}
       </div>
 
@@ -80,12 +106,14 @@ export default function ExploreGrid({ fetchPage, listKey }: Props) {
         <div role="alert">
           <Message
             title="ادامه کاوش بارگذاری نشد"
-            action={{ label: 'ادامه', onClick: list.retryMore }}
+            action={{ label: "ادامه", onClick: list.retryMore }}
           />
         </div>
       )}
 
-      {list.hasMore && !list.moreFailed && <div ref={list.sentinelRef} aria-hidden="true" className="h-px" />}
+      {list.hasMore && !list.moreFailed && (
+        <div ref={list.sentinelRef} aria-hidden="true" className="h-px" />
+      )}
     </>
   );
 }
