@@ -33,6 +33,8 @@ export const notificationType = pgEnum("notification_type", [
   "COMMENT_REPLY",
 ]);
 
+export const searchHistoryKind = pgEnum("search_history_kind", ["QUERY", "USER", "TAG"]);
+
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   email: text("email").notNull().unique(),
@@ -431,6 +433,30 @@ export const notifications = pgTable(
       AND ${t.replyCommentId} IS NOT NULL
     )
   `,
+    ),
+  ],
+);
+
+export const searchHistory = pgTable(
+  "search_history",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: searchHistoryKind("kind").notNull(),
+    key: text("key").notNull(),
+    value: text("value"),
+    targetUserId: integer("target_user_id").references(() => users.id, { onDelete: "cascade" }),
+    usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("search_history_user_key_unique").on(t.userId, t.key),
+    index("search_history_user_used_idx").on(t.userId, t.usedAt),
+    check(
+      "search_history_shape",
+      sql`(${t.kind} = 'USER' and ${t.targetUserId} is not null and ${t.value} is null)
+        or (${t.kind} <> 'USER' and ${t.targetUserId} is null and ${t.value} is not null)`,
     ),
   ],
 );

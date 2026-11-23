@@ -57,6 +57,13 @@
       "when": 1795209887200,
       "tag": "0007_little_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795366507937,
+      "tag": "0008_deep_dracula",
+      "breakpoints": true
     }
   ]
 }

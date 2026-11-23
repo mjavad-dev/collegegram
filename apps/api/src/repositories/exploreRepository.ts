@@ -1,8 +1,15 @@
-import { and, asc, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm';
-import { db } from '../db/index.js';
-import { blocks, postMedia, postTags, posts, tags, users } from '../db/schema.js';
-import { escapeLike } from '../services/searchText.js';
-import { visiblePostsFilter } from './visibilityFilter.js';
+import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { db } from "../db/index.js";
+import {
+  blocks,
+  postMedia,
+  postTags,
+  posts,
+  tags,
+  users,
+} from "../db/schema.js";
+import { escapeLike } from "../services/searchText.js";
+import { visiblePostsFilter } from "./visibilityFilter.js";
 
 export type ExploreTileRow = {
   id: number;
@@ -18,18 +25,17 @@ export type SearchUserRow = {
   bio: string | null;
 };
 
-/**
- * پست‌های قابل‌دیدن برای viewer، جدیدترین اول.
- * ترتیب با id (identity) است و cursor هم id آخرین پست: پایدار و بدون نیاز به migration.
- * `limit` دقیقاً همان تعداد ردیف برگشتی است (سرویس limit+1 می‌دهد).
- */
 export async function findVisiblePosts(
   viewerId: number,
   {
     limit,
     cursor,
     tagName,
-  }: { limit: number; cursor?: number | undefined; tagName?: string | undefined },
+  }: {
+    limit: number;
+    cursor?: number | undefined;
+    tagName?: string | undefined;
+  },
 ): Promise<ExploreTileRow[]> {
   const rows = await db
     .select({ id: posts.id })
@@ -56,7 +62,12 @@ export async function findVisiblePosts(
   const media = await db
     .select({ postId: postMedia.postId, url: postMedia.url })
     .from(postMedia)
-    .where(inArray(postMedia.postId, rows.map((r) => r.id)))
+    .where(
+      inArray(
+        postMedia.postId,
+        rows.map((r) => r.id),
+      ),
+    )
     .orderBy(asc(postMedia.position));
 
   // چون بر اساس position مرتب شده، اولین ردیف هر پست همان کاور است.
@@ -74,19 +85,14 @@ export async function findVisiblePosts(
   }));
 }
 
-/**
- * جست‌وجوی افراد: پیشوند username، پیشوند displayName یا پیشوند هر کلمه‌ی displayName.
- * کاربران بلاک‌شده (دوطرفه) و غیرفعال حذف می‌شوند.
- * `q` باید قبلاً با normalizeSearchText نرمال شده باشد.
- */
 export async function searchPeople(
   viewerId: number,
   q: string,
   limit: number,
 ): Promise<SearchUserRow[]> {
   const prefix = `${escapeLike(q)}%`;
-  const word = `% ${escapeLike(q)}%`;
-  // یکسان‌سازی ي/ك سمت دیتابیس (ایندکس ندارد؛ با مقیاس فعلی مشکلی نیست)
+  const contains = `%${escapeLike(q)}%`;
+
   const name = sql`lower(replace(replace(coalesce(${users.displayName}, ''), 'ي', 'ی'), 'ك', 'ک'))`;
 
   return db
@@ -101,25 +107,29 @@ export async function searchPeople(
     .where(
       and(
         ne(users.id, viewerId),
-        eq(users.status, 'ACTIVE'),
+        eq(users.status, "ACTIVE"),
         sql`not exists (
           select 1 from ${blocks}
           where (${blocks.blockerId} = ${users.id} and ${blocks.blockedId} = ${viewerId})
              or (${blocks.blockerId} = ${viewerId} and ${blocks.blockedId} = ${users.id})
         )`,
-        sql`(${users.username} like ${prefix} or ${name} like ${prefix} or ${name} like ${word})`,
+        sql`(${users.username} like ${contains} or ${name} like ${contains})`,
       ),
     )
-    .orderBy(asc(users.username))
+    .orderBy(
+      sql`case when ${users.username} like ${prefix} or ${name} like ${prefix} then 0 else 1 end`,
+      asc(users.username),
+    )
     .limit(limit);
 }
 
-/**
- * پیشنهاد هشتگ با پیشوند q؛ فقط هشتگ‌هایی که حداقل یک پست قابل‌دیدن برای viewer دارند
- * (تا هشتگِ پست‌های خصوصی لو نرود).
- */
-export async function searchTags(viewerId: number, q: string, limit: number): Promise<string[]> {
+export async function searchTags(
+  viewerId: number,
+  q: string,
+  limit: number,
+): Promise<string[]> {
   const prefix = `${escapeLike(q)}%`;
+  const contains = `%${escapeLike(q)}%`;
   const normalized = sql`replace(replace(${tags.name}, 'ي', 'ی'), 'ك', 'ک')`;
 
   const rows = await db
@@ -127,7 +137,7 @@ export async function searchTags(viewerId: number, q: string, limit: number): Pr
     .from(tags)
     .where(
       and(
-        sql`${normalized} like ${prefix}`,
+        sql`${normalized} like ${contains}`,
         sql`exists (
           select 1 from ${postTags}
           inner join ${posts} on ${posts.id} = ${postTags.postId}
@@ -136,17 +146,19 @@ export async function searchTags(viewerId: number, q: string, limit: number): Pr
         )`,
       ),
     )
-    .orderBy(asc(tags.name))
+    .orderBy(
+      sql`case when ${normalized} like ${prefix} then 0 else 1 end`,
+      asc(tags.name),
+    )
     .limit(limit);
 
   return rows.map((r) => r.name);
 }
-
-/**
- * هشتگ‌های پرطرفدار (بدون متن جست‌وجو): بر اساس تعداد پست‌های قابل‌دیدن برای viewer.
- * تعداد فقط برای مرتب‌سازی استفاده می‌شود و به کلاینت نمی‌رود.
- */
-export async function findPopularTags(viewerId: number, limit: number): Promise<string[]> {
+///مرتب سازی
+export async function findPopularTags(
+  viewerId: number,
+  limit: number,
+): Promise<string[]> {
   const total = sql<number>`count(*)`;
 
   const rows = await db

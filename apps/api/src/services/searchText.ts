@@ -1,4 +1,3 @@
-// نرمال‌سازی متن جست‌وجو (فقط سمت جست‌وجو؛ نرمال‌سازی هنگام ساخت تگ دست نخورده).
 export function normalizeSearchText(input: string): string {
   return input
     .normalize('NFC')
@@ -11,8 +10,6 @@ export function normalizeSearchText(input: string): string {
     .toLowerCase();
 }
 
-// در LIKE کاراکترهای \ و % و _ ویژه‌اند (username می‌تواند _ داشته باشد).
-// Postgres به‌صورت پیش‌فرض \ را escape می‌داند.
 export function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, '\\$&');
 }
