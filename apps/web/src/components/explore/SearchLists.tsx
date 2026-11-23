@@ -3,7 +3,7 @@ import { Hash } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import type { SearchUser } from '../../lib/explore';
 
-export function PeopleList({ users }: { users: SearchUser[] }) {
+export function PeopleList({ users, onPick }: { users: SearchUser[]; onPick?: (user: SearchUser) => void }) {
   return (
     <ul>
       {users.map((user) => {
@@ -13,6 +13,7 @@ export function PeopleList({ users }: { users: SearchUser[] }) {
           <li key={user.id}>
             <Link
               to={`/users/${encodeURIComponent(user.username)}`}
+              onClick={() => onPick?.(user)}
               className="flex items-center gap-[12px] rounded-[12px] py-[8px] hover:bg-surface-low"
             >
               <Avatar src={user.avatarUrl} name={name} size={44} />
@@ -30,13 +31,14 @@ export function PeopleList({ users }: { users: SearchUser[] }) {
   );
 }
 
-export function TagList({ tags }: { tags: string[] }) {
+export function TagList({ tags, onPick }: { tags: string[]; onPick?: (name: string) => void }) {
   return (
     <ul>
       {tags.map((name) => (
         <li key={name}>
           <Link
             to={`/explore/tag/${encodeURIComponent(name)}`}
+            onClick={() => onPick?.(name)}
             className="flex items-center gap-[12px] rounded-[12px] py-[8px] hover:bg-surface-low"
           >
             <span className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-active text-primary">

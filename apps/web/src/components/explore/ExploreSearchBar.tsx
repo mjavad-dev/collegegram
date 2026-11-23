@@ -3,9 +3,12 @@ import { Search } from 'lucide-react';
 type Props = {
   value: string;
   onChange: (value: string) => void;
+  onSubmit?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
-export default function ExploreSearchBar({ value, onChange }: Props) {
+export default function ExploreSearchBar({ value, onChange, onSubmit, onFocus, onBlur }: Props) {
   return (
     <div className="flex h-[48px] items-center gap-[10px] rounded-full border border-outline-variant bg-surface-low px-[16px] transition-colors focus-within:border-primary">
       <Search size={20} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden="true" />
@@ -13,6 +16,12 @@ export default function ExploreSearchBar({ value, onChange }: Props) {
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) onSubmit?.();
+        }}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        enterKeyHint="search"
         placeholder="جست‌وجو"
         aria-label="جست‌وجو"
         maxLength={50}
@@ -22,3 +31,4 @@ export default function ExploreSearchBar({ value, onChange }: Props) {
     </div>
   );
 }
+

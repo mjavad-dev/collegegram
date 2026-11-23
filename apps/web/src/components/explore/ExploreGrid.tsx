@@ -11,7 +11,6 @@ type Props = {
     cursor: number | null,
     signal: AbortSignal,
   ) => Promise<ExplorePage>;
-  /** با عوض شدن این کلید لیست از اول لود می‌شود */
   listKey: string;
 };
 
