@@ -6,6 +6,7 @@ import {
   type ExploreTileRow,
   type SearchUserRow,
 } from '../repositories/exploreRepository.js';
+import { findFollowStatuses, type FollowStatus } from '../repositories/socialRepository.js';
 import { normalizeSearchText } from './searchText.js';
 
 const MAX_TAG_LENGTH = 50;
@@ -14,6 +15,8 @@ export type ExplorePostsResult = {
   posts: ExploreTileRow[];
   nextCursor: number | null;
 };
+
+export type SearchUserResult = SearchUserRow & { following: FollowStatus };
 
 async function paginate(
   viewerId: number,
@@ -49,12 +52,15 @@ export async function searchPeople(
   viewerId: number,
   q: string,
   limit: number,
-): Promise<SearchUserRow[]> {
+): Promise<SearchUserResult[]> {
   if (!q) return [];
-  return searchPeopleRows(viewerId, q, limit);
+
+  const rows = await searchPeopleRows(viewerId, q, limit);
+  const statuses = await findFollowStatuses(viewerId, rows.map((row) => row.id));
+
+  return rows.map((row) => ({ ...row, following: statuses.get(row.id) ?? 'NONE' }));
 }
 
-// q خالی = هشتگ‌های پرطرفدار
 export function searchTags(viewerId: number, q: string, limit: number): Promise<string[]> {
   return q ? searchTagRows(viewerId, q, limit) : findPopularTags(viewerId, limit);
 }

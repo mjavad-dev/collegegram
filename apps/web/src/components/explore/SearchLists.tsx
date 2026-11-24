@@ -1,32 +1,27 @@
 import { Link } from 'react-router';
 import { Hash } from 'lucide-react';
-import Avatar from '../ui/Avatar';
+import UserRow from '../social/UserRow';
 import type { SearchUser } from '../../lib/explore';
 
-export function PeopleList({ users, onPick }: { users: SearchUser[]; onPick?: (user: SearchUser) => void }) {
+type PeopleListProps = {
+  users: SearchUser[];
+  onOpen: (user: SearchUser) => void;
+  onFollowClick: (user: SearchUser) => void;
+  isBusy: (userId: number) => boolean;
+};
+
+export function PeopleList({ users, onOpen, onFollowClick, isBusy }: PeopleListProps) {
   return (
     <ul>
-      {users.map((user) => {
-        const name = user.displayName || user.username;
-
-        return (
-          <li key={user.id}>
-            <Link
-              to={`/users/${encodeURIComponent(user.username)}`}
-              onClick={() => onPick?.(user)}
-              className="flex items-center gap-[12px] rounded-[12px] py-[8px] hover:bg-surface-low"
-            >
-              <Avatar src={user.avatarUrl} name={name} size={44} />
-              <span className="flex min-w-0 flex-col">
-                <b className="truncate text-input text-ink">{name}</b>
-                <span dir="ltr" className="truncate text-right text-label text-muted">
-                  @{user.username}
-                </span>
-              </span>
-            </Link>
-          </li>
-        );
-      })}
+      {users.map((user) => (
+        <UserRow
+          key={user.id}
+          user={user}
+          onOpen={() => onOpen(user)}
+          onFollowClick={() => onFollowClick(user)}
+          busy={isBusy(user.id)}
+        />
+      ))}
     </ul>
   );
 }

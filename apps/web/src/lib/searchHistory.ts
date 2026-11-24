@@ -1,16 +1,14 @@
 import { api } from './apiClient';
-
-export type HistoryUser = {
-  id: number;
-  username: string;
-  displayName: string | null;
-  avatarUrl: string | null;
-};
+import type { SearchUser } from './explore';
 
 export type HistoryItem =
   | { id: number; kind: 'QUERY'; query: string }
-  | { id: number; kind: 'TAG'; name: string }
-  | { id: number; kind: 'USER'; user: HistoryUser };
+  | { id: number; kind: 'TAG'; name: string };
+
+export type HistoryResponse = {
+  items: HistoryItem[];
+  suggestions: SearchUser[];
+};
 
 export type HistoryEntry =
   | { kind: 'QUERY'; query: string }
@@ -18,7 +16,7 @@ export type HistoryEntry =
   | { kind: 'USER'; userId: number };
 
 export function fetchHistory(signal?: AbortSignal) {
-  return api<{ items: HistoryItem[] }>('/explore/history', { signal }).then((r) => r.items);
+  return api<HistoryResponse>('/explore/history', { signal });
 }
 
 export function addHistory(entry: HistoryEntry) {

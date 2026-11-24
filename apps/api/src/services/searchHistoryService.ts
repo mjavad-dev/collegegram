@@ -1,80 +1,66 @@
-import { AppError } from "../middleware/errors.js";
-import { findById } from "../repositories/userRepository.js";
-import { isBlockedBetween } from "../repositories/relationRepository.js";
+import { AppError } from '../middleware/errors.js';
+import { findById } from '../repositories/userRepository.js';
+import { isBlockedBetween } from '../repositories/relationRepository.js';
 import {
   clearEntries,
   deleteEntry,
-  listEntries,
+  listRecents,
+  listSuggestions,
   upsertEntry,
-} from "../repositories/searchHistoryRepository.js";
-import { normalizeSearchText } from "./searchText.js";
-import type { HistoryInput } from "../validators/searchHistory.js";
+} from '../repositories/searchHistoryRepository.js';
+import { normalizeSearchText } from './searchText.js';
+import type { HistoryInput } from '../validators/searchHistory.js';
 
 const MAX_TEXT_LENGTH = 50;
 
 export type HistoryItem =
-  | { id: number; kind: "QUERY"; query: string }
-  | { id: number; kind: "TAG"; name: string }
-  | {
-      id: number;
-      kind: "USER";
-      user: {
-        id: number;
-        username: string;
-        displayName: string | null;
-        avatarUrl: string | null;
-      };
-    };
+  | { id: number; kind: 'QUERY'; query: string }
+  | { id: number; kind: 'TAG'; name: string };
 
-export async function listHistory(userId: number): Promise<HistoryItem[]> {
-  const rows = await listEntries(userId);
-  const items: HistoryItem[] = [];
+export type SuggestedUser = {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  following: 'NONE';
+};
 
-  for (const row of rows) {
-    if (row.kind === "USER") {
-      if (row.user) items.push({ id: row.id, kind: "USER", user: row.user });
-    } else if (row.kind === "TAG") {
-      if (row.value) items.push({ id: row.id, kind: "TAG", name: row.value });
-    } else if (row.value) {
-      items.push({ id: row.id, kind: "QUERY", query: row.value });
-    }
-  }
+export async function getHistory(userId: number): Promise<{ items: HistoryItem[]; suggestions: SuggestedUser[] }> {
+  const [recents, suggested] = await Promise.all([listRecents(userId), listSuggestions(userId)]);
 
-  return items;
+  const items: HistoryItem[] = recents.map((row) =>
+    row.kind === 'TAG'
+      ? { id: row.id, kind: 'TAG', name: row.value }
+      : { id: row.id, kind: 'QUERY', query: row.value },
+  );
+
+  return { items, suggestions: suggested.map((user) => ({ ...user, following: 'NONE' as const })) };
 }
 
-export async function addHistory(
-  userId: number,
-  entry: HistoryInput,
-): Promise<void> {
-  if (entry.kind === "USER") {
+export async function addHistory(userId: number, entry: HistoryInput): Promise<void> {
+  if (entry.kind === 'USER') {
     if (entry.userId === userId) return; 
 
     const target = await findById(entry.userId);
-    if (
-      !target ||
-      target.status !== "ACTIVE" ||
-      (await isBlockedBetween(userId, target.id))
-    ) {
-      throw new AppError(404, "USER_NOT_FOUND", "کاربر پیدا نشد.");
+    if (!target || target.status !== 'ACTIVE' || (await isBlockedBetween(userId, target.id))) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'کاربر پیدا نشد.');
     }
 
     return upsertEntry(userId, {
-      kind: "USER",
+      kind: 'USER',
       key: `u:${target.id}`,
       value: null,
       targetUserId: target.id,
     });
   }
 
-  const value = normalizeSearchText(
-    entry.kind === "QUERY" ? entry.query : entry.name,
-  );
+  const value = normalizeSearchText(entry.kind === 'QUERY' ? entry.query : entry.name);
   if (!value || value.length > MAX_TEXT_LENGTH) return;
 
   return upsertEntry(userId, {
     kind: entry.kind,
-    key: `${entry.kind === "QUERY" ? "q" : "t"}:${value}`,
+    key: `${entry.kind === 'QUERY' ? 'q' : 't'}:${value}`,
     value,
     targetUserId: null,
   });

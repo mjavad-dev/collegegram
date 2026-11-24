@@ -1,4 +1,5 @@
 import { api } from './apiClient';
+import type { FollowStatus } from '../types/social';
 
 export type ExploreTile = {
   id: number;
@@ -17,6 +18,8 @@ export type SearchUser = {
   displayName: string | null;
   avatarUrl: string | null;
   bio: string | null;
+  following: FollowStatus;
+  isCloseFriend: boolean;
 };
 
 export const EXPLORE_PAGE_SIZE = 12;
@@ -40,7 +43,6 @@ export function searchPeople(q: string, signal: AbortSignal, limit = 10) {
   return api<{ users: SearchUser[] }>(`/explore/people?${params}`, { signal }).then((r) => r.users);
 }
 
-// q خالی = هشتگ‌های پرطرفدار
 export function searchTags(q: string, signal: AbortSignal, limit = 10) {
   const params = new URLSearchParams({ q, limit: String(limit) });
   return api<{ tags: string[] }>(`/explore/tags?${params}`, { signal }).then((r) => r.tags);

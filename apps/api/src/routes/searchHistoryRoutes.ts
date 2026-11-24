@@ -9,9 +9,9 @@ import * as historyService from '../services/searchHistoryService.js';
 const router = Router();
 
 router.get('/', requireAuth, async (_req: Request, res: Response) => {
-  const items = await historyService.listHistory(Number(res.locals.userId));
+  const result = await historyService.getHistory(Number(res.locals.userId));
 
-  return res.status(200).json({ items });
+  return res.status(200).json(result);
 });
 
 router.post('/', requireAuth, async (req: Request, res: Response) => {

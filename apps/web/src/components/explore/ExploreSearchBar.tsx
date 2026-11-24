@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 
 type Props = {
   value: string;
@@ -28,7 +28,17 @@ export default function ExploreSearchBar({ value, onChange, onSubmit, onFocus, o
         autoComplete="off"
         className="h-full min-w-0 flex-1 bg-transparent text-input text-ink outline-none placeholder:text-muted"
       />
+      {value && (
+        <button
+          type="button"
+          aria-label="پاک کردن متن"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onChange('')}
+          className="flex size-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:text-ink"
+        >
+          <X size={16} strokeWidth={1.75} />
+        </button>
+      )}
     </div>
   );
 }
-

@@ -5,19 +5,19 @@ import {
   fetchHistory,
   removeHistoryItem,
   type HistoryEntry,
-  type HistoryItem,
+  type HistoryResponse,
 } from '../lib/searchHistory';
 
+const EMPTY: HistoryResponse = { items: [], suggestions: [] };
 
 export function useSearchHistory() {
-  const [items, setItems] = useState<HistoryItem[]>([]);
+  const [data, setData] = useState<HistoryResponse>(EMPTY);
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
-      const list = await fetchHistory(signal);
-      if (!signal?.aborted) setItems(list);
+      const next = await fetchHistory(signal);
+      if (!signal?.aborted) setData(next);
     } catch {
-      // نمیخوایم ارور داشته باشیم
     }
   }, []);
 
@@ -27,7 +27,6 @@ export function useSearchHistory() {
     return () => controller.abort();
   }, [reload]);
 
-  
   const record = useCallback(
     (entry: HistoryEntry) => {
       addHistory(entry).then(
@@ -40,16 +39,16 @@ export function useSearchHistory() {
 
   const remove = useCallback(
     (id: number) => {
-      setItems((current) => current.filter((item) => item.id !== id));
+      setData((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
       removeHistoryItem(id).catch(() => void reload());
     },
     [reload],
   );
 
   const clear = useCallback(() => {
-    setItems([]);
+    setData(EMPTY);
     clearHistory().catch(() => void reload());
   }, [reload]);
 
-  return { items, record, remove, clear };
+  return { items: data.items, suggestions: data.suggestions, record, remove, clear };
 }
