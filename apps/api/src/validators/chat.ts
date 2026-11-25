@@ -95,6 +95,13 @@ export const markReadSchema = z.object({
 
 export const sharePostSchema = z.object({ username: usernameParamSchema.shape.username });
 
+// Suggestions for the Share Post sheet: at most four post-specific recipients.
+export const shareRecipientsQuerySchema = z.object({
+  limit: withDefault('4').pipe(
+    z.number().min(1, { message: 'limit حداقل 1 است.' }).max(4, { message: 'limit حداکثر 4 است.' }),
+  ),
+});
+
 export const storyReplySchema = z.object({ body: messageBody });
 
 export const storyIdParamsSchema = z.object({
@@ -106,3 +113,4 @@ export type SendImageInput = z.infer<typeof sendImageSchema>;
 export type MessagesQuery = z.infer<typeof messagesQuerySchema>;
 export type ConversationsQuery = z.infer<typeof conversationsQuerySchema>;
 export type ContactsQuery = z.infer<typeof contactsQuerySchema>;
+export type ShareRecipientsQuery = z.infer<typeof shareRecipientsQuerySchema>;

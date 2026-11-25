@@ -403,6 +403,7 @@ export async function insertMessage(input: {
   type: MessageType;
   body?: string | null;
   imageUrl?: string | null;
+  postId?: number | null;
 }): Promise<Message> {
   return db.transaction(async (tx) => {
     await tx
@@ -418,6 +419,7 @@ export async function insertMessage(input: {
         type: input.type,
         body: input.body ?? null,
         imageUrl: input.imageUrl ?? null,
+        postId: input.postId ?? null,
       })
       .returning();
 
@@ -491,7 +493,7 @@ export async function countUnreadConversations(viewerId: number): Promise<number
 
 export async function listContactSuggestions(
   viewerId: number,
-  { q, limit }: { q: string; limit: number },
+  { q, limit, offset = 0 }: { q: string; limit: number; offset?: number },
 ): Promise<ChatUserRow[]> {
   const notBlockedSql = sql`not exists (
     select 1 from ${blocks}
@@ -524,10 +526,12 @@ export async function listContactSuggestions(
         sql`case when ${users.username} like ${prefix} or ${name} like ${prefix} then 0 else 1 end`,
         asc(users.username),
       )
-      .limit(limit);
+      .limit(limit)
+      .offset(offset);
   }
 
   const peerIdExpr = sql<number>`case when ${conversations.userLowId} = ${viewerId} then ${conversations.userHighId} else ${conversations.userLowId} end`;
+  const fetchLimit = offset + limit;
 
   const [peerRows, followingRows, followerRows] = await Promise.all([
     db
@@ -546,8 +550,12 @@ export async function listContactSuggestions(
           notBlockedSql,
         ),
       )
-      .orderBy(sql`${conversations.lastMessageAt} desc nulls last`, desc(conversations.createdAt))
-      .limit(limit),
+      .orderBy(
+        sql`${conversations.lastMessageAt} desc nulls last`,
+        desc(conversations.createdAt),
+        desc(conversations.id),
+      )
+      .limit(fetchLimit),
     db
       .select({
         id: users.id,
@@ -565,8 +573,8 @@ export async function listContactSuggestions(
           notBlockedSql,
         ),
       )
-      .orderBy(desc(follows.createdAt))
-      .limit(limit),
+      .orderBy(desc(follows.createdAt), desc(follows.followingId))
+      .limit(fetchLimit),
     db
       .select({
         id: users.id,
@@ -584,19 +592,19 @@ export async function listContactSuggestions(
           notBlockedSql,
         ),
       )
-      .orderBy(desc(follows.createdAt))
-      .limit(limit),
+      .orderBy(desc(follows.createdAt), desc(follows.followerId))
+      .limit(fetchLimit),
   ]);
 
   const seen = new Set<number>();
-  const result: ChatUserRow[] = [];
+  const merged: ChatUserRow[] = [];
 
   for (const row of [...peerRows, ...followingRows, ...followerRows]) {
     if (seen.has(row.id) || row.id === viewerId) continue;
     seen.add(row.id);
-    result.push(row);
-    if (result.length >= limit) break;
+    merged.push(row);
+    if (merged.length >= fetchLimit) break;
   }
 
-  return result;
+  return merged.slice(offset, offset + limit);
 }

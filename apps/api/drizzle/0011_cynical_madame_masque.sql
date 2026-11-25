@@ -1,0 +1,1 @@
+ALTER TABLE "posts" ALTER COLUMN "public_id" SET NOT NULL;

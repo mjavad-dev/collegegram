@@ -1,5 +1,9 @@
 import { AppError } from '../middleware/errors.js';
-import { findPostById, type PostWithDetails } from '../repositories/postRepository.js';
+import {
+  findPostById,
+  findPostByPublicId,
+  type PostWithDetails,
+} from '../repositories/postRepository.js';
 import { findById } from '../repositories/userRepository.js';
 import { getViewerRelation } from '../repositories/relationRepository.js';
 import {
@@ -19,6 +23,7 @@ export type PostAuthor = {
 
 export type PostDetail = Engagement & {
   id: number;
+  publicId: string;
   author: PostAuthor;
   caption: string | null;
   tags: string[];
@@ -47,13 +52,48 @@ export async function findVisiblePost(viewerId: number, postId: number): Promise
   return post;
 }
 
-export async function getPostDetail(viewerId: number, postId: number): Promise<PostDetail> {
-  const post = await findVisiblePost(viewerId, postId);
-  const [author, engagement] = await Promise.all([findById(post.userId), findEngagement([post.id], viewerId)]);
+export async function findVisiblePostByPublicId(
+  viewerId: number,
+  publicId: string,
+): Promise<PostWithDetails> {
+  const post = await findPostByPublicId(publicId);
+  if (!post) throw POST_NOT_FOUND();
+
+  const access = await getPostAccess(viewerId, post.userId);
+
+  if (!canViewPost(access, post)) {
+    const relation = await getViewerRelation(viewerId, post.userId);
+
+    if (
+      relation &&
+      !relation.isBlocked &&
+      relation.ownerIsPrivate &&
+      !relation.isAcceptedFollower
+    ) {
+      throw new AppError(403, 'PRIVATE_ACCOUNT', 'این حساب خصوصی است.');
+    }
+
+    throw POST_NOT_FOUND();
+  }
+
+  return post;
+}
+
+
+async function buildPostDetail(
+  viewerId: number,
+  post: PostWithDetails,
+): Promise<PostDetail> {
+  const [author, engagement] = await Promise.all([
+    findById(post.userId),
+    findEngagement([post.id], viewerId),
+  ]);
+
   if (!author) throw POST_NOT_FOUND();
 
   return {
     id: post.id,
+    publicId: post.publicId,
     author: {
       id: author.id,
       username: author.username,
@@ -70,6 +110,27 @@ export async function getPostDetail(viewerId: number, postId: number): Promise<P
     ...(engagement.get(post.id) ?? EMPTY_ENGAGEMENT),
   };
 }
+
+
+
+export async function getPostDetail(
+  viewerId: number,
+  postId: number,
+): Promise<PostDetail> {
+  const post = await findVisiblePost(viewerId, postId);
+  return buildPostDetail(viewerId, post);
+}
+
+
+
+export async function getPostDetailByPublicId(
+  viewerId: number,
+  publicId: string,
+): Promise<PostDetail> {
+  const post = await findVisiblePostByPublicId(viewerId, publicId);
+  return buildPostDetail(viewerId, post);
+}
+
 
 export async function setCommentsDisabled(
   viewerId: number,

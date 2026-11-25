@@ -71,6 +71,20 @@
       "when": 1795549629042,
       "tag": "0009_chat_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795603303021,
+      "tag": "0010_silly_yellowjacket",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795604026442,
+      "tag": "0011_cynical_madame_masque",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ const MAX_PAGE_SIZE = MAX_FEED_ROWS - 1;
 
 export type FeedPost = Engagement & {
     id: number;
+    publicId: string;
     createdAt: string;
     caption: string | null;
     tags: string[];
@@ -33,6 +34,7 @@ export async function getFeed(
     const posts: FeedPost[] = page
         .map((row) => ({
         id: row.id,
+        publicId: row.publicId,
         createdAt: row.createdAt.toISOString(),
         caption: row.caption,
         tags: row.tags,

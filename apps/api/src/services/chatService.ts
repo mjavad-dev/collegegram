@@ -20,6 +20,8 @@ import {
 } from '../repositories/chatRepository.js';
 import type { ContactsQuery, ConversationsQuery, MessagesQuery } from '../validators/chat.js';
 import { deleteFile, saveImage, type IncomingFile } from './storageService.js';
+import { findVisiblePost } from './postDetailService.js';
+import { canViewPost, getPostAccess } from './accessService.js';
 
 export type ChatUser = ChatUserRow;
 
@@ -260,6 +262,38 @@ export async function sendImageMessage(
   }
 }
 
+export async function sharePost(
+  viewerId: number,
+  postId: number,
+  username: string,
+): Promise<MessageDto> {
+  // The sender must be able to view the post; this keeps sharing from bypassing privacy rules.
+  const post = await findVisiblePost(viewerId, postId);
+
+  const peer = await findActiveUserByUsername(username);
+  if (!peer) throw userNotFound();
+  if (peer.id === viewerId) {
+    throw new AppError(400, 'CANNOT_MESSAGE_SELF', 'نمی‌توانی به خودت پیام بدهی.');
+  }
+  if (!(await canMessage(viewerId, peer.id))) throw userNotFound();
+
+  // Permissions can change between loading suggestions and sending, so revalidate that the
+  // recipient can still view this specific post before creating the conversation/message.
+  const recipientAccess = await getPostAccess(peer.id, post.userId);
+  if (!canViewPost(recipientAccess, post)) throw userNotFound();
+
+  const conversation = await getOrCreateConversation(viewerId, peer.id);
+
+  const message = await insertMessage({
+    conversationId: conversation.id,
+    senderId: viewerId,
+    type: 'POST',
+    postId: post.id,
+  });
+
+  return buildSingleMessageDto(viewerId, message);
+}
+
 export async function markConversationRead(
   viewerId: number,
   conversationId: number,
@@ -277,6 +311,47 @@ export async function getContacts(
   query: ContactsQuery,
 ): Promise<{ users: ChatUser[] }> {
   const users = await listContactSuggestions(viewerId, query);
+  return { users };
+}
+
+// Candidates are fetched in sequential batches of this size, preserving listContactSuggestions
+// ordering (peers → following → followers) until enough eligible recipients are found or exhausted.
+const SHARE_RECIPIENT_BATCH_SIZE = 30;
+
+export async function getShareRecipients(
+  viewerId: number,
+  postId: number,
+  limit: number,
+): Promise<{ users: ChatUser[] }> {
+  // The requester must be able to view the post to ask who else can see it.
+  const post = await findVisiblePost(viewerId, postId);
+
+  const users: ChatUser[] = [];
+  let offset = 0;
+
+  while (users.length < limit) {
+    const batch = await listContactSuggestions(viewerId, {
+      q: '',
+      limit: SHARE_RECIPIENT_BATCH_SIZE,
+      offset,
+    });
+
+    for (const candidate of batch) {
+      // Reuse the same per-user access rules as post detail (blocks, private+accepted follow,
+      // close friends) instead of duplicating visibility logic.
+      const access = await getPostAccess(candidate.id, post.userId);
+      if (canViewPost(access, post)) {
+        users.push(candidate);
+        if (users.length >= limit) break;
+      }
+    }
+
+    // Enough recipients, or this short batch means there is nothing left to examine.
+    if (users.length >= limit) break;
+    if (batch.length < SHARE_RECIPIENT_BATCH_SIZE) break;
+    offset += SHARE_RECIPIENT_BATCH_SIZE;
+  }
+
   return { users };
 }
 

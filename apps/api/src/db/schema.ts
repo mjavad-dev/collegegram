@@ -6,6 +6,7 @@ import {
   timestamp,
   index,
   boolean,
+   varchar,
   primaryKey,
   unique,
   check,
@@ -82,6 +83,7 @@ export const posts = pgTable(
   "posts",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    publicId: varchar("public_id", { length: 21 }).notNull().unique(),
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

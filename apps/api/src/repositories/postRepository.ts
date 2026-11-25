@@ -1,11 +1,15 @@
-
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import { db } from '../db/index.js';
-import { postMedia, postTags, posts, tags, type Post, type PostMedia,
-} from '../db/schema.js';
-import { ensureTagsExist } from './tagRepository.js';
-
-
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { db } from "../db/index.js";
+import {
+  postMedia,
+  postTags,
+  posts,
+  tags,
+  type Post,
+  type PostMedia,
+} from "../db/schema.js";
+import { ensureTagsExist } from "./tagRepository.js";
+import { nanoid } from "nanoid";
 
 export type NewPostInput = {
   userId: number;
@@ -24,32 +28,26 @@ export type PostWithDetails = PostWithMedia & {
   tags: string[];
 };
 
-
-
-
-
-export async function createPost(input: NewPostInput): Promise<PostWithDetails> {
-
-
-  if (
-    !Array.isArray(input.mediaUrls) ||
-    input.mediaUrls.length === 0
-  ) {
-    throw new Error('A post needs at least one media item');
+export async function createPost(
+  input: NewPostInput,
+): Promise<PostWithDetails> {
+  if (!Array.isArray(input.mediaUrls) || input.mediaUrls.length === 0) {
+    throw new Error("A post needs at least one media item");
   }
 
   if (
     input.mediaUrls.some(
-      (url) => typeof url !== 'string' || url.trim().length === 0,
+      (url) => typeof url !== "string" || url.trim().length === 0,
     )
   ) {
-    throw new Error('Media URLs must be non-empty strings');
+    throw new Error("Media URLs must be non-empty strings");
   }
 
   const postId = await db.transaction(async (tx) => {
     const [post] = await tx
       .insert(posts)
       .values({
+        publicId: nanoid(21),
         userId: input.userId,
         caption: input.caption,
         closeFriendsOnly: input.closeFriendsOnly,
@@ -58,30 +56,26 @@ export async function createPost(input: NewPostInput): Promise<PostWithDetails> 
       .returning({ id: posts.id });
 
     if (!post) {
-      throw new Error('Failed to insert post');
+      throw new Error("Failed to insert post");
     }
 
-    await tx
-      .insert(postMedia)
-      .values(
-        input.mediaUrls.map((url, position) => ({
-          postId: post.id,
-          position,
-          url,
-        })),
-      );
+    await tx.insert(postMedia).values(
+      input.mediaUrls.map((url, position) => ({
+        postId: post.id,
+        position,
+        url,
+      })),
+    );
 
     const tagRows = await ensureTagsExist(input.tags, tx);
 
     if (tagRows.length > 0) {
-      await tx
-        .insert(postTags)
-        .values(
-          tagRows.map((tag) => ({
-            postId: post.id,
-            tagId: tag.id,
-          })),
-        );
+      await tx.insert(postTags).values(
+        tagRows.map((tag) => ({
+          postId: post.id,
+          tagId: tag.id,
+        })),
+      );
     }
 
     return post.id;
@@ -90,20 +84,16 @@ export async function createPost(input: NewPostInput): Promise<PostWithDetails> 
   const created = await findPostById(postId);
 
   if (!created) {
-    throw new Error('Post not found after insert');
+    throw new Error("Post not found after insert");
   }
 
   return created;
 }
 
-export async function findPostById(id: number): Promise<PostWithDetails | undefined> {
-
-
-  const [post] = await db
-    .select()
-    .from(posts)
-    .where(eq(posts.id, id))
-    .limit(1);
+export async function findPostById(
+  id: number,
+): Promise<PostWithDetails | undefined> {
+  const [post] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
 
   if (!post) {
     return undefined;
@@ -129,6 +119,39 @@ export async function findPostById(id: number): Promise<PostWithDetails | undefi
   };
 }
 
+export async function findPostByPublicId(
+  publicId: string,
+): Promise<PostWithDetails | undefined> {
+  const [post] = await db
+    .select()
+    .from(posts)
+    .where(eq(posts.publicId, publicId))
+    .limit(1);
+
+  if (!post) {
+    return undefined;
+  }
+
+  const media = await db
+    .select()
+    .from(postMedia)
+    .where(eq(postMedia.postId, post.id))
+    .orderBy(asc(postMedia.position));
+
+  const tagRows = await db
+    .select({ name: tags.name })
+    .from(postTags)
+    .innerJoin(tags, eq(tags.id, postTags.tagId))
+    .where(eq(postTags.postId, post.id))
+    .orderBy(asc(tags.name));
+
+  return {
+    ...post,
+    media,
+    tags: tagRows.map((row) => row.name),
+  };
+}
+
 export async function findPostsByUser(
   userId: number,
   {
@@ -141,9 +164,6 @@ export async function findPostsByUser(
     includeCloseFriends?: boolean;
   },
 ): Promise<PostWithMedia[]> {
- 
-
-
   const rows = await db
     .select()
     .from(posts)
