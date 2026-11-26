@@ -108,6 +108,9 @@ export default function ExplorePage() {
   );
 
 const followMenu = useFollowMenu({
+  onSuccess: () => {
+    people.retry();
+  },
   onUnfollowSuccess: (userId) => {
     follows.setStatus(userId, 'NONE');
   },

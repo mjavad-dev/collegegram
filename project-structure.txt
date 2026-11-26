@@ -12,6 +12,9 @@
 │   │   │   ├── 0006_fantastic_gabe_jones.sql
 │   │   │   ├── 0007_little_cerebro.sql
 │   │   │   ├── 0008_deep_dracula.sql
+│   │   │   ├── 0009_chat_messages.sql
+│   │   │   ├── 0010_silly_yellowjacket.sql
+│   │   │   ├── 0011_cynical_madame_masque.sql
 │   │   │   └── meta
 │   │   │       ├── 0000_snapshot.json
 │   │   │       ├── 0001_snapshot.json
@@ -22,6 +25,9 @@
 │   │   │       ├── 0006_snapshot.json
 │   │   │       ├── 0007_snapshot.json
 │   │   │       ├── 0008_snapshot.json
+│   │   │       ├── 0009_snapshot.json
+│   │   │       ├── 0010_snapshot.json
+│   │   │       ├── 0011_snapshot.json
 │   │   │       └── _journal.json
 │   │   ├── drizzle.config.ts
 │   │   ├── openapi.yaml
@@ -37,6 +43,7 @@
 │   │   │   │   ├── index.ts
 │   │   │   │   └── schema.ts
 │   │   │   ├── docs
+│   │   │   │   ├── chat.ts
 │   │   │   │   ├── comments.ts
 │   │   │   │   ├── engagement.ts
 │   │   │   │   ├── helpers.ts
@@ -56,6 +63,7 @@
 │   │   │   │   └── validate.ts
 │   │   │   ├── repositories
 │   │   │   │   ├── blockRepository.ts
+│   │   │   │   ├── chatRepository.ts
 │   │   │   │   ├── closeFriendRepository.ts
 │   │   │   │   ├── codeRepository.ts
 │   │   │   │   ├── commentLikeRepository.ts
@@ -78,6 +86,7 @@
 │   │   │   ├── routes
 │   │   │   │   ├── authRoutes.ts
 │   │   │   │   ├── blockRoutes.ts
+│   │   │   │   ├── chatRoutes.ts
 │   │   │   │   ├── closeFriendRoutes.ts
 │   │   │   │   ├── commentLikeRoutes.ts
 │   │   │   │   ├── commentRoutes.ts
@@ -101,6 +110,7 @@
 │   │   │   ├── services
 │   │   │   │   ├── accessService.ts
 │   │   │   │   ├── blockService.ts
+│   │   │   │   ├── chatService.ts
 │   │   │   │   ├── closeFriendService.ts
 │   │   │   │   ├── commentLikeService.ts
 │   │   │   │   ├── commentService.ts
@@ -128,6 +138,7 @@
 │   │   │   │   ├── tokenService.ts
 │   │   │   │   └── userService.ts
 │   │   │   └── validators
+│   │   │       ├── chat.ts
 │   │   │       ├── closeFriend.ts
 │   │   │       ├── commentLike.ts
 │   │   │       ├── comment.ts
@@ -176,6 +187,7 @@
 │       │   │   ├── collage.webp
 │       │   │   └── logo.png
 │       │   ├── components
+│       │   │   ├── chat
 │       │   │   ├── comments
 │       │   │   ├── explore
 │       │   │   ├── feed
@@ -199,16 +211,21 @@
 │       │   │   └── stories.ts
 │       │   ├── hooks
 │       │   │   ├── useComments.ts
+│       │   │   ├── useContacts.ts
+│       │   │   ├── useConversations.ts
 │       │   │   ├── useFetched.ts
+│       │   │   ├── useFollowMenu.ts
 │       │   │   ├── useFollowRequests.ts
 │       │   │   ├── useFollowStatuses.ts
 │       │   │   ├── useInfiniteList.ts
 │       │   │   ├── useNotifications.ts
 │       │   │   ├── useSearchHistory.ts
+│       │   │   ├── useThread.ts
 │       │   │   └── useTilePages.ts
 │       │   ├── index.css
 │       │   ├── lib
 │       │   │   ├── apiClient.ts
+│       │   │   ├── chat.ts
 │       │   │   ├── comments.ts
 │       │   │   ├── createPost.ts
 │       │   │   ├── errorMessages.ts
@@ -223,6 +240,7 @@
 │       │   │   └── users.ts
 │       │   ├── main.tsx
 │       │   ├── pages
+│       │   │   ├── ChatPage.tsx
 │       │   │   ├── ExplorePage.tsx
 │       │   │   ├── ForgotPasswordPage.tsx
 │       │   │   ├── HomePage.tsx
@@ -251,4 +269,4 @@
 └── scripts
     └── deploy.sh
 
-41 directories, 211 files
+42 directories, 228 files

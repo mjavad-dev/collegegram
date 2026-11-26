@@ -44,6 +44,7 @@ export default function App() {
                   <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
                   <Route path="/home" element={protect(<HomePage />)} />
                   <Route path="/explore" element={protect(<ExplorePage />)} />
+                  <Route path="/search" element={protect(<ExplorePage />)} />
                   <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
                   <Route path="/notifications" element={protect(<NotificationsPage />)} />
                   <Route path="/profile" element={protect(<OwnProfilePage />)} />

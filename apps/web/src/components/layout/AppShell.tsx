@@ -22,7 +22,7 @@ type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
   { label: "خانه", icon: House, to: "/home" },
-  { label: "جست‌وجو", icon: Search },
+  { label: "جست‌وجو", icon: Search, to: "/search"  },
   { label: "کاوش", icon: Compass, to: "/explore" },
   { label: "پیام‌ها", icon: MessageCircle, to: "/messages" },
   { label: "اعلان‌ها", icon: Bell, to: "/notifications" },

@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 type State<T> = { status: 'idle' | 'loading' | 'ready' | 'error'; data: T | null };
 
-/**
- * یک درخواست GET با لغو خودکار درخواست قبلی.
- * با عوض شدن `key` دوباره لود می‌شود؛ وقتی `enabled` false است هیچ درخواستی نمی‌رود.
- */
+
 export function useFetched<T>(loader: (signal: AbortSignal) => Promise<T>, key: string, enabled: boolean) {
   const [state, setState] = useState<State<T>>({ status: 'idle', data: null });
   const [attempt, setAttempt] = useState(0);
