@@ -37,6 +37,9 @@ services:
     networks: [backend]
 
   api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
     image: collegegram-api:local
     restart: unless-stopped
     init: true
@@ -74,6 +77,9 @@ services:
     networks: [backend, frontend]
 
   web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
     image: collegegram-web:local
     restart: unless-stopped
     ports:
