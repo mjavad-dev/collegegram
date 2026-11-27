@@ -1,0 +1,21 @@
+image: docker:27-cli
+
+services:
+  - name: docker:27-dind
+    alias: docker
+
+variables:
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_TLS_VERIFY: "1"
+  DOCKER_CERT_PATH: "$DOCKER_TLS_DIR/client"
+
+stages:
+  - test
+
+docker-runner-test:
+  stage: test
+  script:
+    - docker version
+    - docker info
+    - docker run --rm hello-world
