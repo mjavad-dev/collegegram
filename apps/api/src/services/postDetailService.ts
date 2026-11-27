@@ -1,7 +1,9 @@
 import { AppError } from '../middleware/errors.js';
 import {
+  deletePostById,
   findPostById,
   findPostByPublicId,
+  updatePost as updatePostRow,
   type PostWithDetails,
 } from '../repositories/postRepository.js';
 import { findById } from '../repositories/userRepository.js';
@@ -13,6 +15,8 @@ import {
   type Engagement,
 } from '../repositories/engagementRepository.js';
 import { canViewPost, getPostAccess } from './accessService.js';
+import { deleteFile } from './storageService.js';
+import type { UpdatePostInput } from '../validators/engagement.js';
 
 export type PostAuthor = {
   id: number;
@@ -143,4 +147,33 @@ export async function setCommentsDisabled(
   }
   await updateCommentsDisabled(post.id, commentsDisabled);
   return getPostDetail(viewerId, post.id);
+}
+
+
+async function findOwnPost(viewerId: number, postId: number): Promise<PostWithDetails> {
+  const post = await findVisiblePost(viewerId, postId);
+  if (post.userId !== viewerId) {
+    throw new AppError(403, 'NOT_POST_OWNER', 'فقط نویسنده‌ی پست می‌تواند آن را ویرایش یا حذف کند.');
+  }
+  return post;
+}
+
+export async function updatePost(
+  viewerId: number,
+  postId: number,
+  input: UpdatePostInput,
+): Promise<PostDetail> {
+  const post = await findOwnPost(viewerId, postId);
+  await updatePostRow(post.id, input);
+  return getPostDetail(viewerId, post.id);
+}
+
+export async function deletePost(viewerId: number, postId: number): Promise<void> {
+  const post = await findOwnPost(viewerId, postId);
+  const { mediaUrls } = await deletePostById(post.id);
+
+  const results = await Promise.allSettled(mediaUrls.map((url) => deleteFile(url)));
+  for (const result of results) {
+    if (result.status === 'rejected') console.error('Failed to delete post media file', result.reason);
+  }
 }

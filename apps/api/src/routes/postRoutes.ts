@@ -59,9 +59,15 @@ router.get('/posts/:postId', requireAuth, async (req: Request, res: Response) =>
 
 router.patch('/posts/:postId', requireAuth, async (req: Request, res: Response) => {
   const { postId } = validate(postIdParamsSchema, req.params);
-  const { commentsDisabled } = validate(updatePostSchema, req.body);
-  const post = await postDetailService.setCommentsDisabled(Number(res.locals.userId), postId, commentsDisabled);
+  const input = validate(updatePostSchema, req.body);
+  const post = await postDetailService.updatePost(Number(res.locals.userId), postId, input);
   return res.status(200).json({ post });
+});
+
+router.delete('/posts/:postId', requireAuth, async (req: Request, res: Response) => {
+  const { postId } = validate(postIdParamsSchema, req.params);
+  await postDetailService.deletePost(Number(res.locals.userId), postId);
+  return res.status(200).json({ deleted: true });
 });
 
 router.get('/posts/:postId/share-recipients', requireAuth, async (req: Request, res: Response) => {
