@@ -7,6 +7,7 @@ import { messageFor } from '../../lib/errorMessages';
 import { useToast } from './Toast';
 import { useCreatePost } from '../../context/createPost';
 import { usePostDetail } from '../../context/postDetail';
+import { usePostEvents } from '../../lib/postEvents';
 
 const GRID = '-mx-[16px] grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-[9px]';
 const PILL =
@@ -42,6 +43,12 @@ export default function PostGrid({ onCreate }: { onCreate?: () => void }) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const { postsVersion } = useCreatePost();
+
+  usePostEvents((event) => {
+    if (event.type !== 'deleted' || !posts.some((post) => post.id === event.postId)) return;
+    offsetRef.current = Math.max(0, offsetRef.current - 1);
+    setPosts((current) => current.filter((post) => post.id !== event.postId));
+  });
 
   useEffect(() => {
     aliveRef.current = true;

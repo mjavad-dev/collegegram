@@ -16,6 +16,8 @@ import UserProfilePage from './pages/UserProfilePage';
 import ExplorePage from './pages/ExplorePage';
 import TagPostsPage from './pages/TagPostsPage';
 import { PostDetailProvider } from './context/PostDetailContext';
+import { EditPostProvider } from './context/EditPostContext';
+import PostPage from './pages/PostPage';
 import { StoriesProvider } from './context/StoriesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import NotificationsPage from './pages/NotificationsPage';
@@ -32,6 +34,7 @@ export default function App() {
       <AuthProvider>
         <NotificationsProvider>
           <CreatePostProvider>
+            <EditPostProvider>
             <PostDetailProvider>
               <StoriesProvider>
                 <Routes>
@@ -44,8 +47,8 @@ export default function App() {
                   <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
                   <Route path="/home" element={protect(<HomePage />)} />
                   <Route path="/explore" element={protect(<ExplorePage />)} />
-                  <Route path="/search" element={protect(<ExplorePage />)} />
                   <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
+                  <Route path="/p/:publicId" element={protect(<PostPage />)} />
                   <Route path="/notifications" element={protect(<NotificationsPage />)} />
                   <Route path="/profile" element={protect(<OwnProfilePage />)} />
                   <Route path="/users/:username" element={protect(<UserProfilePage />)} />
@@ -55,6 +58,7 @@ export default function App() {
                 </Routes>
               </StoriesProvider>
             </PostDetailProvider>
+            </EditPostProvider>
           </CreatePostProvider>
         </NotificationsProvider>
       </AuthProvider>

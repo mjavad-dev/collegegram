@@ -3,10 +3,15 @@ import PostTile from '../ui/PostTile';
 import { usePostDetail } from '../../context/postDetail';
 import { useTilePages } from '../../hooks/useTilePages';
 import { fetchSavedPosts } from '../../lib/postDetail';
+import { usePostEvents } from '../../lib/postEvents';
 
 export default function SavedPosts() {
   const { openPost } = usePostDetail();
   const saved = useTilePages((offset) => fetchSavedPosts(offset), 'saved');
+
+  usePostEvents((event) => {
+    if (event.type === 'deleted' && saved.posts.some((post) => post.id === event.postId)) saved.reload();
+  });
 
   if (saved.status === 'loading') {
     return (

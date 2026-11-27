@@ -23,7 +23,9 @@ export const errorMessages: Record<string, string> = {
   CONVERSATION_NOT_FOUND: 'گفت‌وگو پیدا نشد.',
   MESSAGE_NOT_FOUND: 'پیام پیدا نشد.',
   CANNOT_MESSAGE_SELF: 'نمی‌توانی به خودت پیام بدهی.',
-
+  NOT_POST_OWNER: 'فقط نویسنده‌ی پست می‌تواند آن را ویرایش یا حذف کند.',
+  POST_NOT_FOUND: 'این پست پیدا نشد.',
+  PRIVATE_ACCOUNT: 'این حساب خصوصی است.',
 };
 
 export function messageFor(error: unknown): string {

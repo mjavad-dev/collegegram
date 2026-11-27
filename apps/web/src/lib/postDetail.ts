@@ -12,6 +12,7 @@ export type Engagement = {
 
 export type PostDetail = Engagement & {
   id: number;
+  publicId: string;
   author: PostAuthor;
   caption: string | null;
   tags: string[];
@@ -38,3 +39,20 @@ export const savePost = (postId: number) => api<{ saved: boolean }>(`/posts/${po
 export const unsavePost = (postId: number) => api<{ saved: boolean }>(`/posts/${postId}/save`, { method: 'DELETE' });
 
 export const fetchSavedPosts = (offset: number, limit = 12) => api<PostsPage>(`/me/saved?limit=${limit}&offset=${offset}`);
+
+export type UpdatePostInput = Partial<{
+  caption: string | null;
+  tags: string[];
+  closeFriendsOnly: boolean;
+  commentsDisabled: boolean;
+}>;
+
+export const updatePost = (postId: number, patch: UpdatePostInput) =>
+  api<{ post: PostDetail }>(`/posts/${postId}`, { method: 'PATCH', body: patch }).then((d) => d.post);
+
+export const deletePost = (postId: number) => api<{ deleted: boolean }>(`/posts/${postId}`, { method: 'DELETE' });
+
+export const fetchPostByPublicId = (publicId: string) =>
+  api<{ post: PostDetail }>(`/posts/public/${encodeURIComponent(publicId)}`).then((d) => d.post);
+
+export const postPath = (publicId: string) => `/p/${publicId}`;

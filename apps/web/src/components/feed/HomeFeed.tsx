@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight, Ellipsis, Star, UserRound } from 'lucide-rea
 import { useCreatePost } from '../../context/createPost';
 import { usePostDetail } from '../../context/postDetail';
 import PostActions from '../post/PostActions';
-import type { Engagement } from '../../lib/postDetail';
+import PostMenu from '../post/PostMenu';
+import { postPath, type Engagement } from '../../lib/postDetail';
+import { usePostEvents } from '../../lib/postEvents';
 import { messageFor } from '../../lib/errorMessages';
 import { clamp, faNumber } from '../../lib/createPost';
 import { safeImageSrc } from '../../lib/posts';
@@ -167,7 +169,17 @@ function Caption({ name, text, tags }: { name: string; text: string; tags: strin
   );
 }
 
-function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
+function PostCard({ post: base, priority }: { post: FeedPost; priority: boolean }) {
+  const [override, setOverride] = useState<Partial<FeedPost>>({});
+  const [removed, setRemoved] = useState(false);
+  usePostEvents((event) => {
+    if (event.type === 'deleted' && event.postId === base.id) setRemoved(true);
+    if (event.type === 'updated' && event.post.id === base.id) {
+      const { caption, tags, closeFriendsOnly, commentsDisabled } = event.post;
+      setOverride({ caption, tags, closeFriendsOnly, commentsDisabled });
+    }
+  });
+  const post: FeedPost = { ...base, ...override };
   const name = authorName(post.author);
   const { openPost } = usePostDetail();
   const [engagement, setEngagement] = useState<Engagement>({
@@ -187,6 +199,8 @@ function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
       }),
     );
   }
+
+  if (removed) return null;
 
   return (
     <article aria-label={`پست ${name}`} className="flex flex-col gap-[10px] border-b border-outline-variant pb-[16px]">
@@ -213,13 +227,17 @@ function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
           </time>
         </div>
         <div className="flex-1" />
-        <button
-          type="button"
-          aria-label="گزینه‌های بیشتر"
-          className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-subtle"
-        >
-          <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {post.isMine ? (
+          <PostMenu postId={post.id} publicId={post.publicId} />
+        ) : (
+          <button
+            type="button"
+            aria-label="گزینه‌های بیشتر"
+            className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-subtle"
+          >
+            <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
       <Carousel media={post.media} name={name} priority={priority} />
@@ -230,7 +248,9 @@ function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
         commentsDisabled={post.commentsDisabled}
         onChange={(patch) => setEngagement((current) => ({ ...current, ...patch }))}
         onComment={openComments}
-        shareUrl={post.isMine ? '/profile' : `/users/${post.author.username}`}
+        shareUrl={
+          post.publicId ? postPath(post.publicId) : post.isMine ? '/profile' : `/users/${post.author.username}`
+        }
         className="pt-[2px]"
       />
 

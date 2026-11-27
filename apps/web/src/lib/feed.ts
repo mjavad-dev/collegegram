@@ -12,6 +12,7 @@ export type FeedPost = Engagement & {
     closeFriendsOnly: boolean;
     commentsDisabled: boolean;
     isMine: boolean;
+    publicId?: string;
     author: FeedAuthor;
     media: FeedMedia[];
 };
