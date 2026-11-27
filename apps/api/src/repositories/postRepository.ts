@@ -8,7 +8,7 @@ import {
   type Post,
   type PostMedia,
 } from "../db/schema.js";
-import { ensureTagsExist } from "./tagRepository.js";
+import { deleteUnusedTags, ensureTagsExist } from "./tagRepository.js";
 import { nanoid } from "nanoid";
 
 export type NewPostInput = {
@@ -208,4 +208,76 @@ export async function findPostsByUser(
     ...post,
     media: mediaByPost.get(post.id) ?? [],
   }));
+}
+export type PostPatch = {
+  caption?: string | null | undefined;
+  closeFriendsOnly?: boolean | undefined;
+  commentsDisabled?: boolean | undefined;
+  tags?: string[] | undefined;
+};
+
+export async function updatePost(id: number, patch: PostPatch): Promise<void> {
+  await db.transaction(async (tx) => {
+    const set: Partial<
+      Pick<
+        typeof posts.$inferInsert,
+        "caption" | "closeFriendsOnly" | "commentsDisabled"
+      >
+    > = {};
+    if (patch.caption !== undefined) set.caption = patch.caption;
+    if (patch.closeFriendsOnly !== undefined)
+      set.closeFriendsOnly = patch.closeFriendsOnly;
+    if (patch.commentsDisabled !== undefined)
+      set.commentsDisabled = patch.commentsDisabled;
+
+    if (Object.keys(set).length > 0) {
+      await tx.update(posts).set(set).where(eq(posts.id, id));
+    }
+
+    if (patch.tags === undefined) return;
+
+    const oldTagIds = (
+      await tx
+        .select({ id: postTags.tagId })
+        .from(postTags)
+        .where(eq(postTags.postId, id))
+    ).map((row) => row.id);
+
+    const newTags = await ensureTagsExist(patch.tags, tx);
+    const newTagIds = new Set(newTags.map((tag) => tag.id));
+
+    await tx.delete(postTags).where(eq(postTags.postId, id));
+    if (newTags.length > 0) {
+      await tx
+        .insert(postTags)
+        .values(newTags.map((tag) => ({ postId: id, tagId: tag.id })));
+    }
+
+    await deleteUnusedTags(
+      oldTagIds.filter((tagId) => !newTagIds.has(tagId)),
+      tx,
+    );
+  });
+}
+
+export async function deletePostById(
+  id: number,
+): Promise<{ mediaUrls: string[] }> {
+  return db.transaction(async (tx) => {
+    const media = await tx
+      .select({ url: postMedia.url })
+      .from(postMedia)
+      .where(eq(postMedia.postId, id));
+    const tagIds = (
+      await tx
+        .select({ id: postTags.tagId })
+        .from(postTags)
+        .where(eq(postTags.postId, id))
+    ).map((row) => row.id);
+
+    await tx.delete(posts).where(eq(posts.id, id));
+    await deleteUnusedTags(tagIds, tx);
+
+    return { mediaUrls: media.map((item) => item.url) };
+  });
 }
